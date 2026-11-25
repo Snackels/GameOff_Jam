@@ -18,6 +18,7 @@ public class PlayerController : MonoBehaviour {
     [SerializeField] float _diveDistance = 2f;
     [SerializeField] float _diveBufferTime = .2f;
     [SerializeField] float _diveCoolDown = .15f;
+    [SerializeField] float _iFrameTime = .4f;
     [SerializeField] AnimationClip _diveClip;
     float _lastDivePressTime = -999f;
     float _diveReadyTime = -999f;
@@ -49,6 +50,7 @@ public class PlayerController : MonoBehaviour {
     bool HasMoveInput => _moveInput.sqrMagnitude > 0.01f;
     bool DiveBuffered => Time.time - _lastDivePressTime <= _diveBufferTime;
     bool CanDive => Time.time >= _diveReadyTime;
+    bool IsInvincible => _currentState == PlayerState.Dive && _stateTimer > _diveClip.length - _iFrameTime;
 
     void Awake() {
         _rb = GetComponent<Rigidbody2D>();
@@ -73,6 +75,8 @@ public class PlayerController : MonoBehaviour {
         _moveInput = _move.action.ReadValue<Vector2>();
 
         if (divePressed) _lastDivePressTime = Time.time;
+
+        _spriteRenderer.color = IsInvincible ? new Color(1, 1, 1, 0.5f) : Color.white;
 
         switch (_currentState) {
             case PlayerState.Idle: UpdateIdle(); break;
