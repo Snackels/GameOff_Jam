@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(Rigidbody2D))]
-public class PlayerMovement : MonoBehaviour {
+public class PlayerController : MonoBehaviour {
     [Header("InputAction")]
     [SerializeField] InputActionReference _move;
 
@@ -12,6 +12,10 @@ public class PlayerMovement : MonoBehaviour {
 
     [Header("Move Config")]
     [SerializeField] float _moveSpeed = 1.5f;
+
+    // [Header("Dive Config")]
+    // [SerializeField] float _diveSpeed = 1f;
+    // [SerializeField] float _diveTime
 
     enum PlayerState {
         Idle,
@@ -72,6 +76,8 @@ public class PlayerMovement : MonoBehaviour {
                 PlayAnim("Idle_" + _currentFacing);
                 break;
             case PlayerState.Run:
+                UpdateFacing();
+                _velocity = _moveSpeed * _moveInput;
                 PlayAnim("Run_" + _currentFacing);
                 break;
         }
@@ -106,7 +112,13 @@ public class PlayerMovement : MonoBehaviour {
         }
     }
 
-    void PlayAnim(string animName) {
+    void PlayAnim(string animName, bool restart = false) {
+        if (restart) {
+            _currentAnim = animName;
+            _animator.Play(animName, 0, 0f);
+            return;
+        }
+
         if (_currentAnim == animName) return;
         _currentAnim = animName;
         _animator.Play(animName);
