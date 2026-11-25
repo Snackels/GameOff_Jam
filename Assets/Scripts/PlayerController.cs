@@ -6,6 +6,7 @@ public class PlayerController : MonoBehaviour {
     [Header("InputAction")]
     [SerializeField] InputActionReference _move;
     [SerializeField] InputActionReference _dive;
+    [SerializeField] InputActionReference _dash;
 
     [Header("Sprite")]
     [SerializeField] Animator _animator;
@@ -16,20 +17,28 @@ public class PlayerController : MonoBehaviour {
 
     [Header("Dive Config")]
     [SerializeField] float _diveDistance = 2f;
-    [SerializeField] float _diveBufferTime = .2f;
     [SerializeField] float _diveCoolDown = .15f;
     [SerializeField] float _iFrameTime = .4f;
     [SerializeField] AnimationClip _diveClip;
     float _lastDivePressTime = -999f;
     float _diveReadyTime = -999f;
-    Vector2 _diveDir;
+
+    [Header("Dash Config")]
+    [SerializeField] float _dashDistance = 1.8f;
+    [SerializeField] float _dashTime = .12f;
+    float _lastDashPressTime = -999f;
+
+    [Header("Player Config")]
+    [SerializeField] float _inputBufferTime = .2f;
+    Vector2 _actionDir;
 
     float _stateTimer;
 
     enum PlayerState {
         Idle,
         Run,
-        Dive
+        Dive,
+        Dash
     }
 
     enum PlayerFacing {
@@ -46,11 +55,12 @@ public class PlayerController : MonoBehaviour {
     PlayerState _currentState = PlayerState.Idle;
     PlayerFacing _currentFacing = PlayerFacing.Down;
 
-
     bool HasMoveInput => _moveInput.sqrMagnitude > 0.01f;
-    bool DiveBuffered => Time.time - _lastDivePressTime <= _diveBufferTime;
+    bool DiveBuffered => Time.time - _lastDivePressTime <= _inputBufferTime;
+    bool DashBuffered => Time.time - _lastDashPressTime <= _inputBufferTime;
     bool CanDive => Time.time >= _diveReadyTime;
-    bool IsInvincible => _currentState == PlayerState.Dive && _stateTimer > _diveClip.length - _iFrameTime;
+    bool CanDash => true;
+    public bool IsInvincible => _currentState == PlayerState.Dive && _stateTimer > _diveClip.length - _iFrameTime;
 
     void Awake() {
         _rb = GetComponent<Rigidbody2D>();
@@ -59,11 +69,13 @@ public class PlayerController : MonoBehaviour {
     void OnEnable() {
         _move.action.Enable();
         _dive.action.Enable();
+        _dash.action.Enable();
     }
 
     void OnDisable() {
         _move.action.Disable();
         _dive.action.Disable();
+        _dash.action.Disable();
     }
 
     void Start() {
@@ -71,10 +83,7 @@ public class PlayerController : MonoBehaviour {
     }
 
     void Update() {
-        bool divePressed = _dive.action.WasPressedThisFrame();
-        _moveInput = _move.action.ReadValue<Vector2>();
-
-        if (divePressed) _lastDivePressTime = Time.time;
+        ReadInput();
 
         _spriteRenderer.color = IsInvincible ? new Color(1, 1, 1, 0.5f) : Color.white;
 
@@ -82,7 +91,17 @@ public class PlayerController : MonoBehaviour {
             case PlayerState.Idle: UpdateIdle(); break;
             case PlayerState.Run: UpdateRun(); break;
             case PlayerState.Dive: UpdateDive(); break;
+            case PlayerState.Dash: UpdateDash(); break;
         }
+    }
+
+    void ReadInput() {
+        bool divePressed = _dive.action.WasPressedThisFrame();
+        bool dashPressed = _dash.action.WasPressedThisFrame();
+        _moveInput = _move.action.ReadValue<Vector2>();
+
+        if (divePressed) _lastDivePressTime = Time.time;
+        if (dashPressed) _lastDashPressTime = Time.time;
     }
 
     void FixedUpdate() {
@@ -105,17 +124,30 @@ public class PlayerController : MonoBehaviour {
                 break;
             case PlayerState.Dive:
                 UpdateFacing();
-                ChooseDiveDir();
+                ChooseActionDir();
 
                 _lastDivePressTime = -999f;
 
                 float diveSpeed = _diveDistance / _diveClip.length;
 
-                _velocity = _diveDir * diveSpeed;
+                _velocity = _actionDir * diveSpeed;
                 _stateTimer = _diveClip.length;
                 string diveFacing = _currentFacing == PlayerFacing.Side ? "Down" : _currentFacing.ToString();
                 // Debug.Log(_diveClip.length);
                 PlayAnim("Dive_" + diveFacing, true);
+                break;
+            case PlayerState.Dash:
+                UpdateFacing();
+                ChooseActionDir();
+
+                _lastDashPressTime = -999f;
+
+                float dashSpeed = _dashDistance / _dashTime;
+
+                _velocity = _actionDir * dashSpeed;
+                _stateTimer = _dashTime;
+
+                PlayAnim("Dash_1", true);
                 break;
         }
     }
@@ -129,25 +161,27 @@ public class PlayerController : MonoBehaviour {
             case PlayerState.Dive:
                 _diveReadyTime = Time.time + _diveCoolDown;
                 break;
+            case PlayerState.Dash:
+                break;
         }
     }
 
-    void ChooseDiveDir() {
+    void ChooseActionDir() {
         if (HasMoveInput) {
-            _diveDir = _moveInput.normalized;
+            _actionDir = _moveInput.normalized;
         }
         else {
             switch (_currentFacing) {
                 case PlayerFacing.Up:
-                    _diveDir = new(0, 1);
+                    _actionDir = new(0, 1);
                     break;
 
                 case PlayerFacing.Down:
-                    _diveDir = new(0, -1);
+                    _actionDir = new(0, -1);
                     break;
 
                 case PlayerFacing.Side:
-                    _diveDir = _spriteRenderer.flipX ? new(-1, 0) : new(1, 0);
+                    _actionDir = _spriteRenderer.flipX ? new(-1, 0) : new(1, 0);
                     break;
             }
         }
@@ -155,25 +189,21 @@ public class PlayerController : MonoBehaviour {
 
 
     void UpdateIdle() {
+        if (TryStartDive()) return;
+        if (TryStartDash()) return;
+
         if (HasMoveInput) {
             ChangeState(PlayerState.Run);
-            return;
-        }
-
-        if (DiveBuffered && CanDive) {
-            ChangeState(PlayerState.Dive);
             return;
         }
     }
 
     void UpdateRun() {
+        if (TryStartDive()) return;
+        if (TryStartDash()) return;
+
         if (!HasMoveInput) {
             ChangeState(PlayerState.Idle);
-            return;
-        }
-
-        if (DiveBuffered && CanDive) {
-            ChangeState(PlayerState.Dive);
             return;
         }
 
@@ -187,6 +217,31 @@ public class PlayerController : MonoBehaviour {
         if (_stateTimer <= 0) {
             ChangeState(HasMoveInput ? PlayerState.Run : PlayerState.Idle);
         }
+    }
+
+    void UpdateDash() {
+        _stateTimer -= Time.deltaTime;
+        if (_stateTimer > 0) return;
+
+        if (TryStartDash()) return;
+        if (TryStartDive()) return;
+        ChangeState(HasMoveInput ? PlayerState.Run : PlayerState.Idle);
+    }
+
+    bool TryStartDive() {
+        if (DiveBuffered && CanDive) {
+            ChangeState(PlayerState.Dive);
+            return true;
+        }
+        return false;
+    }
+
+    bool TryStartDash() {
+        if (DashBuffered && CanDash) {
+            ChangeState(PlayerState.Dash);
+            return true;
+        }
+        return false;
     }
 
     void UpdateFacing() {
