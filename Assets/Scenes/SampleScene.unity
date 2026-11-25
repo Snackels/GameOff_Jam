@@ -372,9 +372,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
   _move: {fileID: -3698249881307837957, guid: 60815ca1bd76a444c9401ae6aaa53c5f, type: 3}
+  _dive: {fileID: 5342487332049365644, guid: 60815ca1bd76a444c9401ae6aaa53c5f, type: 3}
   _animator: {fileID: 1647085762}
   _spriteRenderer: {fileID: 1647085763}
   _moveSpeed: 1.5
+  _diveDistance: 2
+  _diveBufferTime: 0.25
+  _diveCoolDown: 0.1
+  _diveClip: {fileID: 7400000, guid: afb32a38c449f8643ac87eba7085254f, type: 2}
 --- !u!50 &920094092
 Rigidbody2D:
   serializedVersion: 5

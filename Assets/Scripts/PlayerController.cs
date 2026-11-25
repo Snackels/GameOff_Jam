@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 public class PlayerController : MonoBehaviour {
     [Header("InputAction")]
     [SerializeField] InputActionReference _move;
+    [SerializeField] InputActionReference _dive;
 
     [Header("Sprite")]
     [SerializeField] Animator _animator;
@@ -13,13 +14,21 @@ public class PlayerController : MonoBehaviour {
     [Header("Move Config")]
     [SerializeField] float _moveSpeed = 1.5f;
 
-    // [Header("Dive Config")]
-    // [SerializeField] float _diveSpeed = 1f;
-    // [SerializeField] float _diveTime
+    [Header("Dive Config")]
+    [SerializeField] float _diveDistance = 2f;
+    [SerializeField] float _diveBufferTime = .2f;
+    [SerializeField] float _diveCoolDown = .15f;
+    [SerializeField] AnimationClip _diveClip;
+    float _lastDivePressTime = -999f;
+    float _diveReadyTime = -999f;
+    Vector2 _diveDir;
+
+    float _stateTimer;
 
     enum PlayerState {
         Idle,
-        Run
+        Run,
+        Dive
     }
 
     enum PlayerFacing {
@@ -36,7 +45,10 @@ public class PlayerController : MonoBehaviour {
     PlayerState _currentState = PlayerState.Idle;
     PlayerFacing _currentFacing = PlayerFacing.Down;
 
+
     bool HasMoveInput => _moveInput.sqrMagnitude > 0.01f;
+    bool DiveBuffered => Time.time - _lastDivePressTime <= _diveBufferTime;
+    bool CanDive => Time.time >= _diveReadyTime;
 
     void Awake() {
         _rb = GetComponent<Rigidbody2D>();
@@ -44,10 +56,12 @@ public class PlayerController : MonoBehaviour {
 
     void OnEnable() {
         _move.action.Enable();
+        _dive.action.Enable();
     }
 
     void OnDisable() {
         _move.action.Disable();
+        _dive.action.Disable();
     }
 
     void Start() {
@@ -55,11 +69,15 @@ public class PlayerController : MonoBehaviour {
     }
 
     void Update() {
+        bool divePressed = _dive.action.WasPressedThisFrame();
         _moveInput = _move.action.ReadValue<Vector2>();
+
+        if (divePressed) _lastDivePressTime = Time.time;
 
         switch (_currentState) {
             case PlayerState.Idle: UpdateIdle(); break;
             case PlayerState.Run: UpdateRun(); break;
+            case PlayerState.Dive: UpdateDive(); break;
         }
     }
 
@@ -68,6 +86,7 @@ public class PlayerController : MonoBehaviour {
     }
 
     void ChangeState(PlayerState next) {
+        ExitState(_currentState);
         _currentState = next;
 
         switch (next) {
@@ -80,12 +99,66 @@ public class PlayerController : MonoBehaviour {
                 _velocity = _moveSpeed * _moveInput;
                 PlayAnim("Run_" + _currentFacing);
                 break;
+            case PlayerState.Dive:
+                UpdateFacing();
+                ChooseDiveDir();
+
+                _lastDivePressTime = -999f;
+
+                float diveSpeed = _diveDistance / _diveClip.length;
+
+                _velocity = _diveDir * diveSpeed;
+                _stateTimer = _diveClip.length;
+                string diveFacing = _currentFacing == PlayerFacing.Side ? "Down" : _currentFacing.ToString();
+                // Debug.Log(_diveClip.length);
+                PlayAnim("Dive_" + diveFacing, true);
+                break;
         }
     }
+
+    void ExitState(PlayerState old) {
+        switch (old) {
+            case PlayerState.Idle:
+                break;
+            case PlayerState.Run:
+                break;
+            case PlayerState.Dive:
+                _diveReadyTime = Time.time + _diveCoolDown;
+                break;
+        }
+    }
+
+    void ChooseDiveDir() {
+        if (HasMoveInput) {
+            _diveDir = _moveInput.normalized;
+        }
+        else {
+            switch (_currentFacing) {
+                case PlayerFacing.Up:
+                    _diveDir = new(0, 1);
+                    break;
+
+                case PlayerFacing.Down:
+                    _diveDir = new(0, -1);
+                    break;
+
+                case PlayerFacing.Side:
+                    _diveDir = _spriteRenderer.flipX ? new(-1, 0) : new(1, 0);
+                    break;
+            }
+        }
+    }
+
 
     void UpdateIdle() {
         if (HasMoveInput) {
             ChangeState(PlayerState.Run);
+            return;
+        }
+
+        if (DiveBuffered && CanDive) {
+            ChangeState(PlayerState.Dive);
+            return;
         }
     }
 
@@ -95,9 +168,21 @@ public class PlayerController : MonoBehaviour {
             return;
         }
 
+        if (DiveBuffered && CanDive) {
+            ChangeState(PlayerState.Dive);
+            return;
+        }
+
         UpdateFacing();
         _velocity = _moveSpeed * _moveInput;
         PlayAnim("Run_" + _currentFacing);
+    }
+
+    void UpdateDive() {
+        _stateTimer -= Time.deltaTime;
+        if (_stateTimer <= 0) {
+            ChangeState(HasMoveInput ? PlayerState.Run : PlayerState.Idle);
+        }
     }
 
     void UpdateFacing() {
