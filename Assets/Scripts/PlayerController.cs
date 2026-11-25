@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -28,11 +29,31 @@ public class PlayerController : MonoBehaviour {
     [SerializeField] float _dashTime = .12f;
     float _lastDashPressTime = -999f;
 
+    [Header("After Image Config")]
+    [SerializeField] Sprite _idleDownSprite;
+    [SerializeField] Sprite _idleUpSprite;
+    [SerializeField] Sprite _idleSideSprite;
+    [SerializeField] Sprite _runSideSprite;
+    [SerializeField] Sprite _dash0Sprite;
+    [SerializeField] Sprite _dash1Sprite;
+    [SerializeField] AfterimageSpawner _afterImages;
+    List<TrailFrame> _dashSeq = new();
+
     [Header("Player Config")]
     [SerializeField] float _inputBufferTime = .2f;
     Vector2 _actionDir;
 
     float _stateTimer;
+
+    struct TrailFrame {
+        public Sprite Sprite;
+        public bool FlipX;
+
+        public TrailFrame(Sprite sprite, bool flipX) {
+            Sprite = sprite;
+            FlipX = flipX;
+        }
+    }
 
     enum PlayerState {
         Idle,
@@ -137,8 +158,9 @@ public class PlayerController : MonoBehaviour {
                 PlayAnim("Dive_" + diveFacing, true);
                 break;
             case PlayerState.Dash:
-                UpdateFacing();
                 ChooseActionDir();
+                BuildDashTrail();
+                UpdateFacing();
 
                 _lastDashPressTime = -999f;
 
@@ -147,7 +169,11 @@ public class PlayerController : MonoBehaviour {
                 _velocity = _actionDir * dashSpeed;
                 _stateTimer = _dashTime;
 
-                PlayAnim("Dash_1", true);
+                _animator.enabled = false;
+                _currentAnim = null;
+                _spriteRenderer.sprite = _dashSeq[0].Sprite;
+                _spriteRenderer.flipX = _dashSeq[0].FlipX;
+                _afterImages.Begin(_dashTime);
                 break;
         }
     }
@@ -162,31 +188,21 @@ public class PlayerController : MonoBehaviour {
                 _diveReadyTime = Time.time + _diveCoolDown;
                 break;
             case PlayerState.Dash:
+                _animator.enabled = true;
+                _afterImages.Stop();
                 break;
         }
     }
 
     void ChooseActionDir() {
-        if (HasMoveInput) {
-            _actionDir = _moveInput.normalized;
-        }
-        else {
-            switch (_currentFacing) {
-                case PlayerFacing.Up:
-                    _actionDir = new(0, 1);
-                    break;
-
-                case PlayerFacing.Down:
-                    _actionDir = new(0, -1);
-                    break;
-
-                case PlayerFacing.Side:
-                    _actionDir = _spriteRenderer.flipX ? new(-1, 0) : new(1, 0);
-                    break;
-            }
-        }
+        _actionDir = HasMoveInput ? _moveInput.normalized : FacingVector();
     }
 
+    Vector2 FacingVector() => _currentFacing switch {
+        PlayerFacing.Up => new(0, 1),
+        PlayerFacing.Down => new(0, -1),
+        _ => _spriteRenderer.flipX ? new(-1, 0) : new(1, 0)
+    };
 
     void UpdateIdle() {
         if (TryStartDive()) return;
@@ -221,7 +237,13 @@ public class PlayerController : MonoBehaviour {
 
     void UpdateDash() {
         _stateTimer -= Time.deltaTime;
-        if (_stateTimer > 0) return;
+        if (_stateTimer > 0) {
+            float progress = 1f - _stateTimer / _dashTime;
+            int i = Mathf.Min(Mathf.FloorToInt(progress * _dashSeq.Count), _dashSeq.Count - 1);
+            _spriteRenderer.sprite = _dashSeq[i].Sprite;
+            _spriteRenderer.flipX = _dashSeq[i].FlipX;
+            return;
+        }
 
         if (TryStartDash()) return;
         if (TryStartDive()) return;
@@ -244,6 +266,30 @@ public class PlayerController : MonoBehaviour {
         return false;
     }
 
+    void BuildDashTrail() {
+        _dashSeq.Clear();
+        int start = DirFromVector(FacingVector());
+        int target = DirFromVector(_actionDir);
+
+        _dashSeq.Add(new TrailFrame(_spriteRenderer.sprite, _spriteRenderer.flipX));
+
+        int diff = (target - start + 4) % 4;
+        int step = diff == 3 ? -1 : 1;
+        if (diff == 2 && start == 0) step = -1;
+
+        int d = start;
+
+        while (d != target) {
+            d = (d + step + 4) % 4;
+            _dashSeq.Add(FrameForDir(d));
+        }
+
+        bool flip = Mathf.Abs(_actionDir.x) < 0.01f ? _spriteRenderer.flipX : _actionDir.x < 0;
+        _dashSeq.Add(new TrailFrame(_runSideSprite, flip));
+        _dashSeq.Add(new TrailFrame(_dash0Sprite, flip));
+        _dashSeq.Add(new TrailFrame(_dash1Sprite, flip));
+    }
+
     void UpdateFacing() {
         if (!HasMoveInput) return;
 
@@ -253,6 +299,22 @@ public class PlayerController : MonoBehaviour {
         }
         else {
             _currentFacing = _moveInput.y < 0 ? PlayerFacing.Down : PlayerFacing.Up;
+        }
+    }
+
+    TrailFrame FrameForDir(int d) => d switch {
+        0 => new TrailFrame(_idleSideSprite, false),
+        1 => new TrailFrame(_idleUpSprite, _spriteRenderer.flipX),
+        2 => new TrailFrame(_idleSideSprite, true),
+        _ => new TrailFrame(_idleDownSprite, _spriteRenderer.flipX),
+    };
+
+    int DirFromVector(Vector2 v) {
+        if (Mathf.Abs(v.x) >= Mathf.Abs(v.y)) {
+            return v.x < 0 ? 2 : 0;
+        }
+        else {
+            return v.y < 0 ? 3 : 1;
         }
     }
 

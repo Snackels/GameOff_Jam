@@ -350,8 +350,9 @@ GameObject:
   m_Component:
   - component: {fileID: 920094094}
   - component: {fileID: 920094092}
-  - component: {fileID: 920094090}
   - component: {fileID: 920094096}
+  - component: {fileID: 920094090}
+  - component: {fileID: 920094097}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -383,6 +384,13 @@ MonoBehaviour:
   _diveClip: {fileID: 7400000, guid: afb32a38c449f8643ac87eba7085254f, type: 2}
   _dashDistance: 1.5
   _dashTime: 0.15
+  _idleDownSprite: {fileID: 5903488652781262050, guid: 340fa79d312f05340879d7c23b6b5719, type: 3}
+  _idleUpSprite: {fileID: 4403994502856576778, guid: 167d0286383f37e49a44e708de8e3848, type: 3}
+  _idleSideSprite: {fileID: -7598622384207951837, guid: 2573508a8281ac448a8515365c36212f, type: 3}
+  _runSideSprite: {fileID: 1674927118133976507, guid: 70afde66382ce9846905addbdd085f37, type: 3}
+  _dash0Sprite: {fileID: -7848039375673857549, guid: 7cf2fee977c27a94097e3fb708a1e141, type: 3}
+  _dash1Sprite: {fileID: 1228786266525858794, guid: 7cf2fee977c27a94097e3fb708a1e141, type: 3}
+  _afterImages: {fileID: 920094097}
   _inputBufferTime: 0.2
 --- !u!50 &920094092
 Rigidbody2D:
@@ -464,6 +472,53 @@ CapsuleCollider2D:
   m_Offset: {x: 0, y: 0.31656823}
   m_Size: {x: 0.26, y: 0.6131365}
   m_Direction: 0
+--- !u!114 &920094097
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 920094089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d483b000fbe70d5459322dfd5c9bde73, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AfterimageSpawner
+  _prefab: {fileID: -106380943523466481, guid: 26a0b2da88b63474f85382bd7e42870f, type: 3}
+  _source: {fileID: 1647085763}
+  _spacing: 0.2
+  _life: 0.3
+  _startAlpha: 0.6
+  _tint:
+    serializedVersion: 2
+    key0: {r: 0, g: 0, b: 0, a: 1}
+    key1: {r: 0.5283019, g: 0.01427843, b: 0, a: 1}
+    key2: {r: 1, g: 0.4474296, b: 0.3537736, a: 0}
+    key3: {r: 1, g: 1, b: 1, a: 0}
+    key4: {r: 0, g: 0, b: 0, a: 0}
+    key5: {r: 0, g: 0, b: 0, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 4819
+    ctime1: 26214
+    ctime2: 45682
+    ctime3: 65535
+    ctime4: 0
+    ctime5: 0
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 65535
+    atime2: 0
+    atime3: 0
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 2
+    m_ColorSpace: -1
+    m_NumColorKeys: 4
+    m_NumAlphaKeys: 2
 --- !u!1 &1647085760
 GameObject:
   m_ObjectHideFlags: 0
