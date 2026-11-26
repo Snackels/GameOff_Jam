@@ -1,32 +1,140 @@
 using UnityEngine;
-
-[RequireComponent(typeof(CircleCollider2D))]
+using UnityEngine.InputSystem;
+[RequireComponent(typeof(Collider2D))]
 public class Projectile : MonoBehaviour {
     [SerializeField] float _speed = 4f;
     [SerializeField] float _lifetime = 3f;
+    [SerializeField] float _damage = 10f;
+    [Tooltip("Swipe waves: normal parry can't block it, only dodge or Shift-parry.")]
+    [SerializeField] bool _shiftOnly;
+    [Tooltip("Turn the sprite to face where it flies (for long shapes like the swipe).")]
+    [SerializeField] bool _alignToDirection;
+    [Tooltip("Damage multiplier when you slash it back into an enemy.")]
+    [SerializeField] float _redirectDamageMultiplier = 2f;
+
+    [Header("Shift Parry Freeze")]
+    [SerializeField] float _freezeTime = 3f;
+    [SerializeField] Color _frozenTint = new Color(0.55f, 0.9f, 1f);
+    [Tooltip("Child arrow shown while frozen: points where your slash will send it (from you toward the mouse).")]
+    [SerializeField] SpriteRenderer _redirectArrow;
+    [Tooltip("Distance from the bullet centre to the arrow.")]
+    [SerializeField] float _arrowDistance = 0.45f;
+    [Tooltip("Arrow size in world units (it is unparented at start so a stretched bullet doesn't skew it).")]
+    [SerializeField] float _arrowSize = 0.6f;
+    [Header("After the freeze ends (not slashed)")]
+    [Tooltip("Keeps flying but can't hurt anyone. It is drawn this transparent.")]
+    [Range(0, 1)][SerializeField] float _spentAlpha = 0.35f;
 
     Vector2 _dir;
+    float _life;
+    float _frozenTimer;
+    bool _redirected;
+    bool _spent;
+    SpriteRenderer _sr;
+    Transform _player;
+
+    public bool IsFrozen => _frozenTimer > 0;
 
     public void Init(Vector2 dir) {
         _dir = dir.normalized;
+        if (_alignToDirection) transform.right = _dir;
     }
 
-    void Start() {
-        Destroy(gameObject, _lifetime);
+    void Awake() {
+        _sr = GetComponent<SpriteRenderer>();
+        if (_redirectArrow != null) {
+            _redirectArrow.enabled = false;
+            _redirectArrow.transform.SetParent(null, false);
+            _redirectArrow.transform.localScale = Vector3.one * _arrowSize;
+        }
+    }
+
+    void OnDestroy() {
+        if (_redirectArrow != null) Destroy(_redirectArrow.gameObject);
     }
 
     void Update() {
+        if (IsFrozen) {
+            _frozenTimer -= Time.deltaTime;
+            UpdateArrow();
+            if (!IsFrozen) {
+                _spent = true;
+                if (_redirectArrow != null) _redirectArrow.enabled = false;
+                if (_sr != null) _sr.color = new Color(1f, 1f, 1f, _spentAlpha);
+            }
+            return;
+        }
+
+        _life += Time.deltaTime;
+        if (_life >= _lifetime) {
+            Destroy(gameObject);
+            return;
+        }
+
         transform.position += (Vector3)(_dir * _speed * Time.deltaTime);
     }
 
+    public void Redirect(Vector2 newDir) {
+        _dir = newDir.normalized;
+        _frozenTimer = 0;
+        _redirected = true;
+        _life = 0;
+        if (_alignToDirection) transform.right = _dir;
+        if (_sr != null) _sr.color = Color.white;
+        if (_redirectArrow != null) _redirectArrow.enabled = false;
+    }
+
+    void UpdateArrow() {
+        if (_redirectArrow == null) return;
+        if (_player == null) {
+            var pc = FindFirstObjectByType<PlayerController>();
+            if (pc != null) _player = pc.transform;
+        }
+        Camera cam = Camera.main;
+        if (_player == null || cam == null || Mouse.current == null) { _redirectArrow.enabled = false; return; }
+        Vector3 m = Mouse.current.position.ReadValue();
+        m.z = -cam.transform.position.z;
+        Vector2 aim = (Vector2)(cam.ScreenToWorldPoint(m) - _player.position);
+        if (aim.sqrMagnitude < 0.0001f) return;
+        aim.Normalize();
+        _redirectArrow.enabled = true;
+        _redirectArrow.transform.SetPositionAndRotation(
+            transform.position + (Vector3)(aim * _arrowDistance),
+            Quaternion.Euler(0, 0, Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg));
+        Color c = _redirectArrow.color;
+        c.a = _frozenTimer > 1f || Mathf.Repeat(_frozenTimer * 8f, 1f) > 0.4f ? 1f : 0.25f;
+        _redirectArrow.color = c;
+    }
+
     void OnTriggerEnter2D(Collider2D other) {
+        if (_spent) return;
+        if (IsFrozen) return;
+        if (_redirected) {
+            var enemy = other.GetComponentInParent<EnemyBase>();
+            if (enemy == null) return;
+            var hp = enemy.GetComponent<Health>();
+            if (hp != null) hp.ApplyHit(HitResult.Full, _damage * _redirectDamageMultiplier);
+            GameFeel.Spark(transform.position, _dir, Color.white, 1f, 8);
+            Destroy(gameObject);
+            return;
+        }
+
+        if (other.GetComponent<SlashVfx>() != null) return;
         PlayerController player = other.GetComponentInParent<PlayerController>();
         if (player == null) return;
 
-        HitResult result = player.ReceiveHit(gameObject);
+        Vector2 origin = (Vector2)player.transform.position - _dir;
+        HitResult result = player.ReceiveHit(gameObject, origin, _damage, _shiftOnly);
         Debug.Log($"Projectile hit player: {result}");
 
         if (result == HitResult.Ignored) return;
+
+        if (result == HitResult.Freeze) {
+            _frozenTimer = _freezeTime;
+            if (_sr != null) _sr.color = _frozenTint;
+            UpdateArrow();
+            return;
+        }
 
         Destroy(gameObject);
     }

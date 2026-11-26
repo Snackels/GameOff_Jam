@@ -30,6 +30,8 @@ public class PlayerController : MonoBehaviour {
     [Header("Dash Config")]
     [SerializeField] float _dashDistance = 1.8f;
     [SerializeField] float _dashTime = .12f;
+    [SerializeField] Stamina _stamina;
+    [SerializeField] float _dashCost = 1f;
     float _lastDashPressTime = -999f;
 
     [Header("After Image Config")]
@@ -46,12 +48,38 @@ public class PlayerController : MonoBehaviour {
     [SerializeField] PlayerCombat _combat;
     float _lastAttackPressTime = -999f;
 
-    [Header("Damage Indicator (temporary)")]
-    [SerializeField] Color _fullHitTint = new Color(1f, 0.2f, 0.2f);
-    [SerializeField] Color _innerHitTint = new Color(1f, 0.65f, 0.65f);
-    [SerializeField] float _hitTintTime = 0.15f;
-    Color _hitTint;
-    float _hitTintEnd;
+    [SerializeField] Health _health;
+
+    [Header("Flinch (full hit)")]
+    [SerializeField] float _flinchTime = 0.4f;
+    [SerializeField] float _flinchDistance = 0.6f;
+    [SerializeField] float _flinchHeight = 0.25f;
+    [SerializeField] float _flinchLandTime = 0.12f;
+    [SerializeField] float _flinchHitStop = 0.06f;
+    [SerializeField] float _flinchShake = 0.15f;
+    [SerializeField] Color _flinchFlashColor = new Color(1f, 0.25f, 0.25f);
+    Vector2 _flinchDir;
+    Vector3 _bodyBasePos;
+
+    [Header("Inner damage (imperfect parry)")]
+    [SerializeField] Color _innerBlinkColor = new Color(1f, 0.2f, 0.2f);
+    [SerializeField] int _innerBlinks = 3;
+    [SerializeField] float _innerBlinkInterval = 0.08f;
+    [SerializeField] float _innerShake = 0.07f;
+
+    [Header("Parry success effects")]
+    [SerializeField] Color _perfectSparkColor = new Color(1f, 0.95f, 0.7f);
+    [SerializeField] Color _imperfectSparkColor = new Color(1f, 0.6f, 0.5f);
+    [SerializeField] Color _freezeSparkColor = new Color(0.75f, 0.95f, 1f);
+    [SerializeField] float _perfectSparkScale = 1f;
+    [SerializeField] float _imperfectSparkScale = 0.8f;
+    [SerializeField] int _perfectSparkCount = 10;
+    [SerializeField] int _imperfectSparkCount = 5;
+    [SerializeField] int _freezeSparkCount = 14;
+    [SerializeField] float _perfectHitStop = 0.05f;
+    [SerializeField] float _perfectShake = 0.05f;
+    [SerializeField] float _sparkDistance = 0.35f;
+    [SerializeField] Vector2 _chestOffset = new Vector2(0f, 0.35f);
 
     [Header("Player Config")]
     [SerializeField] float _inputBufferTime = .2f;
@@ -75,7 +103,10 @@ public class PlayerController : MonoBehaviour {
         Dive,
         Dash,
         Attack,
-        Parry
+        Parry,
+        ShiftParry,
+        ShiftRelease,
+        Flinch
     }
 
     enum PlayerFacing {
@@ -96,19 +127,29 @@ public class PlayerController : MonoBehaviour {
     bool DiveBuffered => Time.time - _lastDivePressTime <= _inputBufferTime;
     bool DashBuffered => Time.time - _lastDashPressTime <= _inputBufferTime;
     bool CanDive => Time.time >= _diveReadyTime;
-    bool CanDash => true;
+    bool CanDash => _stamina == null || _stamina.CanSpend(_dashCost);
     public bool AttackBuffered => Time.time - _lastAttackPressTime <= _inputBufferTime;
     public void ConsumeAttack() => _lastAttackPressTime = -999f;
-    public bool IsInvincible => _currentState == PlayerState.Dive && _stateTimer > _diveClip.length - _iFrameTime;
+    public bool IsInvincible => (_currentState == PlayerState.Dive && _stateTimer > _diveClip.length - _iFrameTime)
+                                || _currentState == PlayerState.Flinch;
     public bool ParryHeld => _parry.action.IsPressed();
+    public bool IsGuarding => _currentState == PlayerState.Parry || _currentState == PlayerState.ShiftParry || _currentState == PlayerState.ShiftRelease;
+    public bool IsShiftCharged => _currentState == PlayerState.ShiftParry || _currentState == PlayerState.ShiftRelease;
     public bool ParryPressedThisFrame => _parry.action.WasPressedThisFrame();
 
 
     #endregion
 
     #region Update
+    SpriteFlash _flash;
+
     void Awake() {
+        _flash = _spriteRenderer.GetComponent<SpriteFlash>();
+        if (_flash == null) _flash = _spriteRenderer.gameObject.AddComponent<SpriteFlash>();
         _rb = GetComponent<Rigidbody2D>();
+        if (_stamina == null) _stamina = GetComponent<Stamina>();
+        if (_health == null) _health = GetComponent<Health>();
+        _bodyBasePos = _spriteRenderer.transform.localPosition;
     }
 
     void OnEnable() {
@@ -134,9 +175,10 @@ public class PlayerController : MonoBehaviour {
     void Update() {
         ReadInput();
 
-        if (IsInvincible) _spriteRenderer.color = new Color(1, 1, 1, 0.5f);
-        else if (Time.time < _hitTintEnd) _spriteRenderer.color = _hitTint;
-        else _spriteRenderer.color = Color.white;
+        bool diveIFrames = IsInvincible && _currentState != PlayerState.Flinch;
+        _spriteRenderer.color = diveIFrames ? new Color(1, 1, 1, 0.5f) : Color.white;
+
+        if (_currentState == PlayerState.ShiftParry) _flash.SetAmount(_combat.ShiftFlashAmount);
 
         switch (_currentState) {
             case PlayerState.Idle: UpdateIdle(); break;
@@ -145,6 +187,9 @@ public class PlayerController : MonoBehaviour {
             case PlayerState.Dash: UpdateDash(); break;
             case PlayerState.Attack: UpdateAttack(); break;
             case PlayerState.Parry: UpdateParry(); break;
+            case PlayerState.ShiftParry: UpdateShiftParry(); break;
+            case PlayerState.ShiftRelease: UpdateShiftRelease(); break;
+            case PlayerState.Flinch: UpdateFlinch(); break;
         }
     }
 
@@ -155,7 +200,10 @@ public class PlayerController : MonoBehaviour {
         _moveInput = _move.action.ReadValue<Vector2>();
 
         if (divePressed) _lastDivePressTime = Time.time;
-        if (dashPressed) _lastDashPressTime = Time.time;
+        if (dashPressed) {
+            _lastDashPressTime = Time.time;
+            if (_stamina != null && !_stamina.CanSpend(_dashCost)) _stamina.NotifyEmpty();
+        }
         if (attackPressed) _lastAttackPressTime = Time.time;
     }
 
@@ -191,7 +239,7 @@ public class PlayerController : MonoBehaviour {
                 _velocity = _actionDir * diveSpeed;
                 _stateTimer = _diveClip.length;
                 string diveFacing = _currentFacing == PlayerFacing.Side ? "Down" : _currentFacing.ToString();
-                // Debug.Log(_diveClip.length);
+
                 PlayAnim("Dive_" + diveFacing, true);
                 break;
             case PlayerState.Dash:
@@ -200,6 +248,7 @@ public class PlayerController : MonoBehaviour {
                 UpdateFacing();
 
                 _lastDashPressTime = -999f;
+                if (_stamina != null) _stamina.TrySpend(_dashCost);
 
                 float dashSpeed = _dashDistance / _dashTime;
 
@@ -218,6 +267,22 @@ public class PlayerController : MonoBehaviour {
             case PlayerState.Parry:
                 _velocity = Vector2.zero;
                 _combat.BeginParry();
+                break;
+            case PlayerState.ShiftParry:
+                _velocity = Vector2.zero;
+                _combat.BeginShiftParry();
+                break;
+            case PlayerState.ShiftRelease:
+                _velocity = Vector2.zero;
+                _combat.BeginShiftRelease();
+                break;
+            case PlayerState.Flinch:
+                _stateTimer = 0;
+
+                Vector2 toAttacker = -_flinchDir;
+                _currentFacing = toAttacker.y > 0 ? PlayerFacing.Up : PlayerFacing.Down;
+                if (Mathf.Abs(toAttacker.x) > 0.01f) _spriteRenderer.flipX = toAttacker.x < 0;
+                PlayAnim(toAttacker.y > 0 ? "Flinch_Up" : "Flinch_Down", true);
                 break;
         }
     }
@@ -238,6 +303,11 @@ public class PlayerController : MonoBehaviour {
             case PlayerState.Attack:
                 break;
             case PlayerState.Parry:
+                break;
+            case PlayerState.ShiftParry:
+                break;
+            case PlayerState.Flinch:
+                _spriteRenderer.transform.localPosition = _bodyBasePos;
                 break;
         }
     }
@@ -307,8 +377,23 @@ public class PlayerController : MonoBehaviour {
     }
 
     void UpdateParry() {
-        if (TryStartDive() || TryStartDash()) return;
+        if (TryStartDive() || TryStartDash() || TryStartShiftParry()) return;
         if (_combat.TickParry()) {
+            ChangeState(HasMoveInput ? PlayerState.Run : PlayerState.Idle);
+        }
+    }
+
+    void UpdateShiftParry() {
+        if (TryStartDive() || TryStartDash()) return;
+        if (_combat.TickShiftParry()) {
+            if (_combat.InShiftWindow) ChangeState(PlayerState.ShiftRelease);
+            else ChangeState(HasMoveInput ? PlayerState.Run : PlayerState.Idle);
+        }
+    }
+
+    void UpdateShiftRelease() {
+        if (TryStartDive() || TryStartDash()) return;
+        if (_combat.TickShiftRelease()) {
             ChangeState(HasMoveInput ? PlayerState.Run : PlayerState.Idle);
         }
     }
@@ -343,6 +428,31 @@ public class PlayerController : MonoBehaviour {
     bool TryStartParry() {
         if (ParryPressedThisFrame || (ParryHeld && _combat.CanAutoParry)) {
             ChangeState(PlayerState.Parry);
+            return true;
+        }
+        return false;
+    }
+
+
+    void UpdateFlinch() {
+        _stateTimer += Time.deltaTime;
+        float t = _stateTimer;
+        if (t < _flinchTime) {
+            float k = t / _flinchTime;
+            _velocity = _flinchDir * (_flinchDistance / _flinchTime) * 2f * (1f - k);
+            float h = _flinchHeight * Mathf.Sin(k * Mathf.PI);
+            _spriteRenderer.transform.localPosition = _bodyBasePos + new Vector3(0, h, 0);
+        }
+        else {
+            _velocity = Vector2.zero;
+            _spriteRenderer.transform.localPosition = _bodyBasePos;
+            if (t >= _flinchTime + _flinchLandTime) ChangeState(HasMoveInput ? PlayerState.Run : PlayerState.Idle);
+        }
+    }
+
+    bool TryStartShiftParry() {
+        if (_combat.CanShiftParry) {
+            ChangeState(PlayerState.ShiftParry);
             return true;
         }
         return false;
@@ -437,17 +547,79 @@ public class PlayerController : MonoBehaviour {
     public void SetFlipX(bool flip) => _spriteRenderer.flipX = flip;
 
     public HitResult ReceiveHit(GameObject attacker) {
-        if (IsInvincible) return HitResult.Ignored;
         Vector2 from = attacker != null ? (Vector2)attacker.transform.position : (Vector2)transform.position;
-        HitResult result = _currentState == PlayerState.Parry ? _combat.ResolveParryHit(from) : HitResult.Full;
+        return ReceiveHit(attacker, from);
+    }
 
-        if (result == HitResult.Full) FlashTint(_fullHitTint);
-        else if (result == HitResult.Imperfect) FlashTint(_innerHitTint);
+
+
+
+    public HitResult ReceiveHit(GameObject attacker, Vector2 hitOrigin, float damage = 10f, bool shiftOnly = false) {
+        if (IsInvincible) return HitResult.Ignored;
+        Vector2 from = hitOrigin;
+        HitResult result;
+
+        if (shiftOnly && _currentState != PlayerState.ShiftRelease) {
+            result = HitResult.Full;
+        }
+        else if (_currentState == PlayerState.Parry) {
+            result = _combat.ResolveParryHit(from);
+        }
+        else if (_currentState == PlayerState.ShiftParry) {
+
+            result = _combat.ResolveParryHit(from);
+
+
+            if (result != HitResult.Full) _currentState = PlayerState.Parry;
+        }
+        else if (_currentState == PlayerState.ShiftRelease) {
+            result = _combat.ResolveShiftParryHit(from);
+        }
+        else if ((_currentState == PlayerState.Idle || _currentState == PlayerState.Run) && _combat.InEarlyReleaseGrace) {
+
+            result = _combat.ResolveParryHit(from, true);
+            if (result != HitResult.Full) {
+                _velocity = Vector2.zero;
+                _currentState = PlayerState.Parry;
+            }
+        }
+        else {
+            result = HitResult.Full;
+        }
+
+        if (_health != null) _health.ApplyHit(result, damage);
+        PlayHitFeedback(result, from);
         return result;
     }
 
-    void FlashTint(Color c) {
-        _hitTint = c;
-        _hitTintEnd = Time.time + _hitTintTime;
+    void PlayHitFeedback(HitResult result, Vector2 from) {
+        Vector3 chest = transform.position + (Vector3)_chestOffset;
+        Vector2 toAttacker = from - (Vector2)chest;
+        Vector2 dir = toAttacker.sqrMagnitude > 0.0001f ? toAttacker.normalized : FacingVector();
+        Vector3 contact = chest + (Vector3)(dir * _sparkDistance);
+
+        switch (result) {
+            case HitResult.Full:
+                _flinchDir = -dir;
+                GameFeel.HitStop(_flinchHitStop);
+                GameFeel.Shake(_flinchShake, 0.25f);
+                _flash.Pulse(0.9f, 0.2f, _flinchFlashColor);
+                ChangeState(PlayerState.Flinch);
+                break;
+            case HitResult.Imperfect:
+                GameFeel.Spark(contact, dir, _imperfectSparkColor, _imperfectSparkScale, _imperfectSparkCount);
+                GameFeel.Shake(_innerShake, 0.15f);
+                _flash.Blink(_innerBlinkColor, _innerBlinks, _innerBlinkInterval);
+                break;
+            case HitResult.Perfect:
+                GameFeel.Spark(contact, dir, _perfectSparkColor, _perfectSparkScale, _perfectSparkCount);
+                GameFeel.HitStop(_perfectHitStop);
+                GameFeel.Shake(_perfectShake, 0.12f);
+                _flash.Pulse(0.6f, 0.12f);
+                break;
+            case HitResult.Freeze:
+                GameFeel.Spark(contact, dir, _freezeSparkColor, _perfectSparkScale * 1.2f, _freezeSparkCount);
+                break;
+        }
     }
 }
