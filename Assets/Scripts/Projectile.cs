@@ -12,6 +12,14 @@ public class Projectile : MonoBehaviour {
     [Tooltip("Damage multiplier when you slash it back into an enemy.")]
     [SerializeField] float _redirectDamageMultiplier = 2f;
 
+    [Header("Slashed Back (redirected)")]
+    [Tooltip("Speed multiplier once you slash it back. 2.5 = flies back 2.5x faster than it came (shell-kick feel).")]
+    [SerializeField] float _redirectSpeedMultiplier = 2.5f;
+    [Tooltip("Slashed-back bullets destroy any enemy bullet they touch and keep flying.")]
+    [SerializeField] bool _destroysEnemyBullets = true;
+    [Tooltip("Extra radius added to this bullet's collider when checking for enemy bullets to destroy (makes the clash easier to land).")]
+    [SerializeField] float _clashPadding = 0.05f;
+
     [Header("Shift Parry Freeze")]
     [SerializeField] float _freezeTime = 3f;
     [SerializeField] Color _frozenTint = new Color(0.55f, 0.9f, 1f);
@@ -31,7 +39,9 @@ public class Projectile : MonoBehaviour {
     bool _redirected;
     bool _spent;
     SpriteRenderer _sr;
+    Collider2D _col;
     Transform _player;
+    static readonly Collider2D[] _clashHits = new Collider2D[8];
 
     public bool IsFrozen => _frozenTimer > 0;
 
@@ -42,6 +52,7 @@ public class Projectile : MonoBehaviour {
 
     void Awake() {
         _sr = GetComponent<SpriteRenderer>();
+        _col = GetComponent<Collider2D>();
         if (_redirectArrow != null) {
             _redirectArrow.enabled = false;
             _redirectArrow.transform.SetParent(null, false);
@@ -71,7 +82,23 @@ public class Projectile : MonoBehaviour {
             return;
         }
 
-        transform.position += (Vector3)(_dir * _speed * Time.deltaTime);
+        float speed = _redirected ? _speed * _redirectSpeedMultiplier : _speed;
+        transform.position += (Vector3)(_dir * speed * Time.deltaTime);
+
+        if (_redirected && _destroysEnemyBullets) DestroyTouchingEnemyBullets();
+    }
+
+    void DestroyTouchingEnemyBullets() {
+        if (_col == null) return;
+        Bounds b = _col.bounds;
+        float r = Mathf.Max(b.extents.x, b.extents.y) + _clashPadding;
+        int n = Physics2D.OverlapCircle(b.center, r, new ContactFilter2D { useTriggers = true }, _clashHits);
+        for (int i = 0; i < n; i++) {
+            var other = _clashHits[i].GetComponent<Projectile>();
+            if (other == null || other == this || other._redirected) continue;
+            GameFeel.Spark(other.transform.position, _dir, Color.white, 1f, 6);
+            Destroy(other.gameObject);
+        }
     }
 
     public void Redirect(Vector2 newDir) {

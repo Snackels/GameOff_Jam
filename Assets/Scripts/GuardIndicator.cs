@@ -1,14 +1,12 @@
 using UnityEngine;
 
-// Draws a curved arc of a rounded-square ring around the player showing the
-// quadrant the parry actually blocks. Put it on the Player (or a child).
 [RequireComponent(typeof(LineRenderer))]
 public class GuardIndicator : MonoBehaviour {
     [SerializeField] PlayerController _player;
     [SerializeField] PlayerCombat _combat;
 
     [Header("Shape")]
-    [SerializeField] Vector2 _centerOffset = new Vector2(0f, 0.35f);   // body center above the feet pivot
+    [SerializeField] Vector2 _centerOffset = new Vector2(0f, 0.35f);
     [SerializeField] float _radius = 0.55f;
     [Tooltip("2 = circle, 4-6 = rounded square, higher = sharper corners")]
     [SerializeField] float _squareness = 2f;
@@ -62,7 +60,7 @@ public class GuardIndicator : MonoBehaviour {
         for (int i = 0; i <= _segments; i++) {
             float a = mid - half + 2f * half * i / _segments;
             float cos = Mathf.Cos(a), sin = Mathf.Sin(a);
-            // superellipse: r = 1 / (|cos|^n + |sin|^n)^(1/n)
+
             float r = Mathf.Pow(Mathf.Pow(Mathf.Abs(cos), _squareness) + Mathf.Pow(Mathf.Abs(sin), _squareness), -1f / _squareness);
             _line.SetPosition(i, center + new Vector2(cos, sin) * (r * _radius));
         }

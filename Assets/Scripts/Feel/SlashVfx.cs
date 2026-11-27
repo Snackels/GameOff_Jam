@@ -1,21 +1,16 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The slash drawing for each combo hit, plus its hitbox.
-// Child of Player ("Slash"). Pushed out from the body toward the aim (Hollow Knight style).
-// Picks the Up or Down drawing by aim, mirrors for left, then tilts toward the exact mouse angle.
-// Hitbox = a simple rotated box in front of you (fairer than the drawn shape). Select the Slash
-// object to see the box as a green gizmo; it turns red while it can hit.
 [RequireComponent(typeof(SpriteRenderer))]
 public class SlashVfx : MonoBehaviour {
     [Header("Drawings (one per combo hit)")]
-    [SerializeField] Sprite[] _down = new Sprite[3];   // aim below the player
-    [SerializeField] Sprite[] _up = new Sprite[3];     // aim above the player
+    [SerializeField] Sprite[] _down = new Sprite[3];
+    [SerializeField] Sprite[] _up = new Sprite[3];
 
     [Header("Aim")]
     [Tooltip("0 = locked to the drawn diagonal, 1 = turns fully toward the mouse (up to Max Tilt).")]
-    [Range(0, 1)] [SerializeField] float _followMouse = 0.7f;
-    [SerializeField] float _maxTilt = 40f;            // degrees away from the drawn diagonal
+    [Range(0, 1)][SerializeField] float _followMouse = 0.7f;
+    [SerializeField] float _maxTilt = 40f;
 
     [Header("Placement")]
     [Tooltip("How far the drawing is pushed out from the body toward the aim.")]
@@ -30,12 +25,12 @@ public class SlashVfx : MonoBehaviour {
     [Header("Timing")]
     [Tooltip("Wait for the wind-up frame before the slash appears.")]
     [SerializeField] float _delay = 0.06f;
-    [SerializeField] float _showTime = 0.14f;         // fully visible
-    [SerializeField] float _fadeTime = 0.08f;         // then fades out
-    [SerializeField] float _hitboxTime = 0.1f;        // hitbox live from the moment it appears
+    [SerializeField] float _showTime = 0.14f;
+    [SerializeField] float _fadeTime = 0.08f;
+    [SerializeField] float _hitboxTime = 0.1f;
 
     [Header("Hits")]
-    [SerializeField] float[] _damage = { 10f, 10f, 20f };   // per combo hit
+    [SerializeField] float[] _damage = { 10f, 10f, 20f };
     [SerializeField] float _hitStop = 0.04f;
     [SerializeField] float _hitShake = 0.05f;
     [SerializeField] Color _sparkColor = new Color(1f, 0.95f, 0.8f);
@@ -43,12 +38,12 @@ public class SlashVfx : MonoBehaviour {
 
     SpriteRenderer _sr;
     Transform _owner;
-    Vector3 _basePos;          // body centre (where the object sits in the editor)
-    bool _live;                // hitbox active
+    Vector3 _basePos;
+    bool _live;
     readonly Collider2D[] _overlaps = new Collider2D[16];
     Vector2 _aim;
     int _hitIndex;
-    float _t = -1f;                  // time since Play (-1 = idle)
+    float _t = -1f;
     readonly HashSet<Collider2D> _alreadyHit = new();
 
     void Awake() {
@@ -80,7 +75,7 @@ public class SlashVfx : MonoBehaviour {
         float local = _t - _delay;
         if (local < 0f) return;
 
-        if (prev - _delay < 0f) Show();            // first frame visible
+        if (prev - _delay < 0f) Show();
 
         _live = local < _hitboxTime;
         if (_live) CheckHits();
@@ -96,14 +91,13 @@ public class SlashVfx : MonoBehaviour {
         if (s == null) return;
         _sr.sprite = s;
 
-        // mirror for left (scale, so the collider mirrors too), then tilt toward the mouse
         bool left = _aim.x < 0f;
         Vector2 local = new Vector2(Mathf.Abs(_aim.x), _aim.y);
         float angle = Mathf.Atan2(local.y, local.x) * Mathf.Rad2Deg;
-        float drawn = up ? 45f : -45f;                   // the drawings point at the diagonals
+        float drawn = up ? 45f : -45f;
         float tilt = Mathf.Clamp(Mathf.DeltaAngle(drawn, angle), -_maxTilt, _maxTilt) * _followMouse;
         transform.localScale = new Vector3(left ? -1f : 1f, 1f, 1f);
-        transform.localRotation = Quaternion.Euler(0, 0, tilt);   // mirrored by the scale automatically
+        transform.localRotation = Quaternion.Euler(0, 0, tilt);
         transform.localPosition = _basePos + (Vector3)(_aim * _forwardOffset);
 
         Color c = _sr.color; c.a = 1f; _sr.color = c;
@@ -111,7 +105,6 @@ public class SlashVfx : MonoBehaviour {
         _live = true;
     }
 
-    // hitbox in world space: centre, size, angle
     void GetBox(out Vector2 centre, out Vector2 size, out float angle) {
         Vector3 body = _owner != null ? _owner.TransformPoint(_basePos) : transform.position;
         centre = (Vector2)body + _aim * _hitboxDistance;
@@ -127,9 +120,8 @@ public class SlashVfx : MonoBehaviour {
 
     void TryHit(Collider2D other) {
         if (other == null || _alreadyHit.Contains(other)) return;
-        if (_owner != null && other.transform.IsChildOf(_owner)) return;   // never hit yourself
+        if (_owner != null && other.transform.IsChildOf(_owner)) return;
 
-        // a bullet frozen by Shift parry gets sent back where you aimed
         var bullet = other.GetComponentInParent<Projectile>();
         if (bullet != null) {
             if (bullet.IsFrozen) {

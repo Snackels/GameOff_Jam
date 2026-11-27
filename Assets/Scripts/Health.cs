@@ -45,7 +45,6 @@ public class Health : MonoBehaviour {
         Changed?.Invoke();
     }
 
-
     public void ApplyHit(HitResult result, float damage) {
         switch (result) {
             case HitResult.Full: TakeDamage(damage); break;
@@ -57,7 +56,6 @@ public class Health : MonoBehaviour {
     public void TakeDamage(float amount) {
         if (IsDead) return;
         _lastHitTime = Time.time;
-
 
         float total = amount + _inner;
         _inner = 0;

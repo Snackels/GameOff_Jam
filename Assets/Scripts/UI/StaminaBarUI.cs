@@ -1,9 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Stamina pips. Each pip = a child with Back / Fill / Frame images (Fill = Filled, Horizontal, Left).
-// Full pip: bright. Refilling pip: dim, fills left to right. Pops when it becomes full.
-// Trying to dash with no stamina: the bar blinks red and shakes.
 public class StaminaBarUI : MonoBehaviour {
     [SerializeField] Stamina _stamina;
     [SerializeField] Image[] _pipFills;
@@ -17,7 +14,7 @@ public class StaminaBarUI : MonoBehaviour {
     [Header("Empty warning")]
     [SerializeField] Color _emptyColor = new Color(1f, 0.25f, 0.25f, 1f);
     [SerializeField] float _emptyTime = 0.25f;
-    [SerializeField] float _emptyShake = 6f;      // pixels
+    [SerializeField] float _emptyShake = 6f;
 
     bool[] _wasFull;
     float[] _popT;
@@ -52,7 +49,7 @@ public class StaminaBarUI : MonoBehaviour {
         for (int i = 0; i < _pipFills.Length; i++) {
             float amount = Mathf.Clamp01(_stamina.Current - i);
             bool full = amount >= 1f;
-            if (full && !_wasFull[i]) _popT[i] = 0f;        // just refilled -> pop
+            if (full && !_wasFull[i]) _popT[i] = 0f;
             _wasFull[i] = full;
 
             Image fill = _pipFills[i];
@@ -61,13 +58,11 @@ public class StaminaBarUI : MonoBehaviour {
             if (_emptyT > 0 && Mathf.Repeat(_emptyT * 16f, 1f) < 0.5f) c = _emptyColor;
             fill.color = c;
 
-            // pop the whole pip (its parent holds Back/Fill/Frame)
             _popT[i] = Mathf.Min(1f, _popT[i] + dt / Mathf.Max(0.01f, _popTime));
             float s = 1f + (_popScale - 1f) * Mathf.Sin(_popT[i] * Mathf.PI);
             fill.transform.parent.localScale = Vector3.one * s;
         }
 
-        // shake when empty
         Vector2 off = _emptyT > 0 ? Random.insideUnitCircle * _emptyShake * (_emptyT / _emptyTime) : Vector2.zero;
         _rt.anchoredPosition = _basePos + off;
     }

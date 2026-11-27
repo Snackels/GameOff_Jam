@@ -1,30 +1,26 @@
 using UnityEngine;
 
-// White (or any color) silhouette flash on top of a SpriteRenderer.
-// A tinted sprite can't get WHITER than its art, so this draws a solid-color copy of the
-// current frame on top (child renderer, "GUI/Text Shader" = alpha-only silhouette) and fades it.
-// Lives on Body; child "Flash" (SpriteRenderer + FlashOverlay.mat) holds the overlay.
 [RequireComponent(typeof(SpriteRenderer))]
 public class SpriteFlash : MonoBehaviour {
     [SerializeField] Color _flashColor = Color.white;
     [SerializeField] int _sortingOffset = 1;
 
     [Header("Debug")]
-    [Range(0, 1)] [SerializeField] float _debugAmount;   // preview without playing the move
+    [Range(0, 1)][SerializeField] float _debugAmount;
 
     SpriteRenderer _src;
     SpriteRenderer _overlay;
-    float _amount;          // set every frame by gameplay code
-    float _pulse;           // one-shot flash that fades out (hits)
+    float _amount;
+    float _pulse;
     float _pulseFade;
     Color _pulseColor = Color.white;
-    // blink: on/off flashes of a color (damage)
+
     Color _blinkColor;
     float _blinkEnd, _blinkInterval, _blinkStrength;
 
     void Awake() {
         _src = GetComponent<SpriteRenderer>();
-        // use the "Flash" child placed in the hierarchy; only build one if it's missing
+
         Transform t = transform.Find("Flash");
         if (t == null) {
             t = new GameObject("Flash").transform;
@@ -39,10 +35,8 @@ public class SpriteFlash : MonoBehaviour {
         _overlay.enabled = false;
     }
 
-    // continuous amount (0..1), call every frame you want it; resets each frame
     public void SetAmount(float a) => _amount = Mathf.Max(_amount, Mathf.Clamp01(a));
 
-    // quick flash that fades over `duration` seconds
     public void Pulse(float strength, float duration) => Pulse(strength, duration, _flashColor);
 
     public void Pulse(float strength, float duration, Color color) {
@@ -51,7 +45,6 @@ public class SpriteFlash : MonoBehaviour {
         _pulseColor = color;
     }
 
-    // flash `color` on and off `times` times, each on/off taking `interval` seconds
     public void Blink(Color color, int times, float interval, float strength = 0.8f) {
         _blinkColor = color;
         _blinkInterval = Mathf.Max(0.01f, interval);
@@ -69,7 +62,7 @@ public class SpriteFlash : MonoBehaviour {
         }
         bool impact = GameFeel.ImpactActive;
         if (impact) col = _flashColor;
-        if (impact) a = 1f;   // full white silhouette over the darkened screen
+        if (impact) a = 1f;
         _amount = 0;
         _pulse = Mathf.Max(0, _pulse - _pulseFade * Time.deltaTime);
 

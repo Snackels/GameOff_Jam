@@ -243,14 +243,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f57d7c0c7615170418fe0bf9bec161a7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Projectile
-  _speed: 3
+  _speed: 3.36
   _lifetime: 4
-  _damage: 25
-  _shiftOnly: 1
+  _damage: 35
+  _shiftOnly: 0
   _alignToDirection: 1
   _redirectDamageMultiplier: 2
+  _redirectSpeedMultiplier: 2.5
+  _destroysEnemyBullets: 1
+  _clashPadding: 0.05
   _freezeTime: 3
   _frozenTint: {r: 0.55, g: 0.9, b: 1, a: 1}
   _redirectArrow: {fileID: 6839859871728831753}
   _arrowDistance: 0.45
+  _arrowSize: 0.6
   _spentAlpha: 0.35

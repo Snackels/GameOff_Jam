@@ -1,8 +1,6 @@
 using System;
 using UnityEngine;
 
-// Stamina in whole pips (4 by default). Dash costs 1.
-// Pips refill one after another; a pip that is still refilling can't be spent.
 public class Stamina : MonoBehaviour {
     [SerializeField] int _pips = 4;
     [Tooltip("Seconds after spending before refill starts.")]
@@ -14,10 +12,10 @@ public class Stamina : MonoBehaviour {
     float _lastSpendTime = -999f;
 
     public int Pips => _pips;
-    public float Current => _current;          // e.g. 2.4 = 2 full pips + third pip 40% refilled
+    public float Current => _current;
     public event Action Changed;
-    public event Action Spent;                 // a dash used a pip
-    public event Action Empty;                 // tried to dash with no full pip
+    public event Action Spent;
+    public event Action Empty;
 
     void Awake() {
         _current = _pips;

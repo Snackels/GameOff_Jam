@@ -1,8 +1,5 @@
 using UnityEngine;
 
-
-
-
 public class GameFeel : MonoBehaviour {
     public static GameFeel I { get; private set; }
 
@@ -40,7 +37,6 @@ public class GameFeel : MonoBehaviour {
         Time.timeScale = 1f;
     }
 
-
     public static void HitStop(float duration) {
         if (I == null || duration <= 0) return;
         I._hitStopEnd = Mathf.Max(I._hitStopEnd, Time.unscaledTime + duration);
@@ -73,9 +69,6 @@ public class GameFeel : MonoBehaviour {
     [SerializeField] Vector2 _sparkLife = new Vector2(0.08f, 0.22f);
     [SerializeField] float _sparkSpread = 65f;
 
-
-
-
     public static void Spark(Vector3 pos, Vector2 dir, Color color, float scale, int count) {
         if (I == null || I._sparks == null) return;
         float ang = dir.sqrMagnitude > 0.0001f ? Mathf.Atan2(dir.y, dir.x) : 0f;
@@ -89,7 +82,6 @@ public class GameFeel : MonoBehaviour {
             I._sparks.Emit(p, 1);
         }
     }
-
 
     void Update() {
         if (Time.timeScale == 0f && Time.unscaledTime >= _hitStopEnd) Time.timeScale = 1f;
@@ -109,7 +101,6 @@ public class GameFeel : MonoBehaviour {
                 _screenDim.sortingOrder = _dimSortingOrder;
             }
         }
-
 
         if (_cam == null) return;
         _cam.position -= _lastShake;

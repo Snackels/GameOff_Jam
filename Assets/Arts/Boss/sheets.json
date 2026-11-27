@@ -1,0 +1,238 @@
+{
+ "Boss_Idle": {
+  "frames": 4,
+  "cell": 640,
+  "cols": 4,
+  "rows": 1,
+  "ms": [
+   111.0,
+   111.0,
+   111.0,
+   111.0
+  ],
+  "src": 2048,
+  "empty": []
+ },
+ "Boss_Run": {
+  "frames": 6,
+  "cell": 640,
+  "cols": 6,
+  "rows": 1,
+  "ms": [
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0
+  ],
+  "src": 2048,
+  "empty": []
+ },
+ "Boss_Attack": {
+  "frames": 5,
+  "cell": 640,
+  "cols": 5,
+  "rows": 1,
+  "ms": [
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0
+  ],
+  "src": 2048,
+  "empty": []
+ },
+ "Boss_ComboWombo": {
+  "frames": 17,
+  "cell": 640,
+  "cols": 6,
+  "rows": 3,
+  "ms": [
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0
+  ],
+  "src": 2048,
+  "empty": []
+ },
+ "Boss_Jump_Attack": {
+  "frames": 10,
+  "cell": 640,
+  "cols": 6,
+  "rows": 2,
+  "ms": [
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0
+  ],
+  "src": 2048,
+  "empty": []
+ },
+ "Boss_Cast": {
+  "frames": 4,
+  "cell": 640,
+  "cols": 4,
+  "rows": 1,
+  "ms": [
+   250.0,
+   250.0,
+   250.0,
+   250.0
+  ],
+  "src": 2048,
+  "empty": []
+ },
+ "Boss_Die": {
+  "frames": 8,
+  "cell": 640,
+  "cols": 6,
+  "rows": 2,
+  "ms": [
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0,
+   111.0
+  ],
+  "src": 2048,
+  "empty": []
+ },
+ "Boss_SlashCombo1": {
+  "frames": 1,
+  "cell": 640,
+  "cols": 1,
+  "rows": 1,
+  "ms": [
+   111
+  ],
+  "src": 2048,
+  "empty": []
+ },
+ "Boss_SlashCombo2": {
+  "frames": 1,
+  "cell": 640,
+  "cols": 1,
+  "rows": 1,
+  "ms": [
+   111
+  ],
+  "src": 2048,
+  "empty": []
+ },
+ "Boss_SlashCombo3": {
+  "frames": 1,
+  "cell": 640,
+  "cols": 1,
+  "rows": 1,
+  "ms": [
+   111
+  ],
+  "src": 2048,
+  "empty": []
+ },
+ "Boss_Projectile": {
+  "frames": 3,
+  "cell": 640,
+  "cols": 3,
+  "rows": 1,
+  "ms": [
+   111.0,
+   111.0,
+   111.0
+  ],
+  "src": 2048,
+  "empty": []
+ },
+ "Boss_JumpSlam_Projectile": {
+  "frames": 1,
+  "cell": 640,
+  "cols": 1,
+  "rows": 1,
+  "ms": [
+   111
+  ],
+  "src": 2048,
+  "empty": []
+ },
+ "FX_Death_Particle": {
+  "frames": 1,
+  "cell": 320,
+  "cols": 1,
+  "rows": 1,
+  "ms": [
+   111
+  ],
+  "src": 1024,
+  "empty": []
+ },
+ "Enemy_Melee_Slash": {
+  "frames": 1,
+  "cell": 320,
+  "cols": 1,
+  "rows": 1,
+  "ms": [
+   111
+  ],
+  "src": 1024,
+  "empty": []
+ },
+ "Enemy_Swipe_Attack": {
+  "frames": 1,
+  "cell": 320,
+  "cols": 1,
+  "rows": 1,
+  "ms": [
+   111
+  ],
+  "src": 1024,
+  "empty": []
+ },
+ "Enemy_Muscle_Flash": {
+  "frames": 1,
+  "cell": 320,
+  "cols": 1,
+  "rows": 1,
+  "ms": [
+   111
+  ],
+  "src": 1024,
+  "empty": []
+ },
+ "Enemy_Projectile_Bullet": {
+  "frames": 1,
+  "cell": 320,
+  "cols": 1,
+  "rows": 1,
+  "ms": [
+   111
+  ],
+  "src": 1024,
+  "empty": []
+ }
+}

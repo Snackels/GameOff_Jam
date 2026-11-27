@@ -124,7 +124,6 @@ public class PlayerCombat : MonoBehaviour {
     void Awake() {
         _mainCamera = Camera.main;
 
-
         Transform root = _player != null ? _player.transform : transform;
         if (root.GetComponentInChildren<GuardIndicator>(true) == null) {
             var go = new GameObject("GuardIndicator (auto)");
@@ -291,7 +290,6 @@ public class PlayerCombat : MonoBehaviour {
         _blinkPhase = 0;
         _shiftProgress = 0;
 
-
         Vector3 c = transform.position + (Vector3)_bodyCenter;
         GameFeel.HitStop(_readyHitStop);
         GameFeel.Shake(_readyShake, 0.1f);
@@ -309,7 +307,6 @@ public class PlayerCombat : MonoBehaviour {
     public bool TickShiftParry() {
         _shiftParryExhaustTime -= Time.deltaTime;
         TrackGuardAim();
-
 
         float t = 1f - Mathf.Clamp01(_shiftParryExhaustTime / _stanceCountDown);
         _shiftProgress = t;
@@ -331,7 +328,6 @@ public class PlayerCombat : MonoBehaviour {
         }
         return false;
     }
-
 
     public void BeginShiftRelease() {
         _shiftHit = false;
@@ -370,7 +366,6 @@ public class PlayerCombat : MonoBehaviour {
         string other = _shiftVariant == "A" ? "B" : "A";
         _player.PlayAnim("Parry_" + _parryDir + "_" + other, true);
 
-
         Vector3 c = transform.position + (Vector3)_bodyCenter;
         Vector3 dir = toAttacker.sqrMagnitude > 0.0001f ? (Vector3)toAttacker.normalized : (Vector3)_parryAim;
         GameFeel.HitStop(_freezeHitStop);
@@ -383,4 +378,3 @@ public class PlayerCombat : MonoBehaviour {
 
     #endregion
 }
-

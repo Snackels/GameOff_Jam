@@ -1,20 +1,15 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Drives the layered health bar. Order in the Canvas, bottom to top:
-// Back / Trail (Chip copy, optional) / Inner (Chip) / Fill / Frame
-// Fill  = real health minus inner damage
-// Inner = pale part right of Fill = inner damage (heals back)
-// Trail = delayed "damage taken" sliver that catches up after a short hold
 public class HealthBarUI : MonoBehaviour {
     [SerializeField] Health _health;
-    [SerializeField] Image _fill;     // Health_Fill: Image Type Filled, Horizontal, Origin Left
-    [SerializeField] Image _inner;    // Health_Chip: Filled, same settings
-    [SerializeField] Image _trail;    // optional: 2nd Health_Chip copy, tinted (e.g. orange)
+    [SerializeField] Image _fill;
+    [SerializeField] Image _inner;
+    [SerializeField] Image _trail;
 
     [Header("Trail")]
     [SerializeField] float _trailHold = 0.3f;
-    [SerializeField] float _trailSpeed = 0.5f;   // fill amount per second
+    [SerializeField] float _trailSpeed = 0.5f;
     float _trailHoldEnd;
 
     [Header("Heart")]
@@ -43,8 +38,8 @@ public class HealthBarUI : MonoBehaviour {
         if (_inner != null) _inner.fillAmount = Map(hp);
 
         if (_trail != null) {
-            if (snap || Map(hp) >= _trail.fillAmount) _trail.fillAmount = Map(hp);   // heal/recover: snap
-            else _trailHoldEnd = Time.time + _trailHold;                               // took damage: hold, then drain
+            if (snap || Map(hp) >= _trail.fillAmount) _trail.fillAmount = Map(hp);
+            else _trailHoldEnd = Time.time + _trailHold;
         }
     }
 

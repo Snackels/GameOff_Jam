@@ -136,7 +136,7 @@ public class PlayerController : MonoBehaviour {
     public bool IsGuarding => _currentState == PlayerState.Parry || _currentState == PlayerState.ShiftParry || _currentState == PlayerState.ShiftRelease;
     public bool IsShiftCharged => _currentState == PlayerState.ShiftParry || _currentState == PlayerState.ShiftRelease;
     public bool ParryPressedThisFrame => _parry.action.WasPressedThisFrame();
-
+    public bool IsAttacking => _currentState == PlayerState.Attack;
 
     #endregion
 
@@ -333,7 +333,6 @@ public class PlayerController : MonoBehaviour {
         if (TryStartAttack()) return;
         if (TryStartParry()) return;
 
-
         if (!HasMoveInput) {
             ChangeState(PlayerState.Idle);
             return;
@@ -432,7 +431,6 @@ public class PlayerController : MonoBehaviour {
         }
         return false;
     }
-
 
     void UpdateFlinch() {
         _stateTimer += Time.deltaTime;
@@ -551,9 +549,6 @@ public class PlayerController : MonoBehaviour {
         return ReceiveHit(attacker, from);
     }
 
-
-
-
     public HitResult ReceiveHit(GameObject attacker, Vector2 hitOrigin, float damage = 10f, bool shiftOnly = false) {
         if (IsInvincible) return HitResult.Ignored;
         Vector2 from = hitOrigin;
@@ -568,7 +563,6 @@ public class PlayerController : MonoBehaviour {
         else if (_currentState == PlayerState.ShiftParry) {
 
             result = _combat.ResolveParryHit(from);
-
 
             if (result != HitResult.Full) _currentState = PlayerState.Parry;
         }
