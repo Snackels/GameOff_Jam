@@ -120,7 +120,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.8, y: 0.8, z: 0.8}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2149585788634716396}
@@ -219,7 +219,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0.36, y: -0.27}
+  m_Offset: {x: 0.28524306, y: -0.32276964}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -229,7 +229,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.8, y: 1.25}
+  m_Size: {x: 0.65048605, y: 1.1444607}
   m_EdgeRadius: 0
 --- !u!114 &5622981502152559112
 MonoBehaviour:
@@ -248,12 +248,16 @@ MonoBehaviour:
   _damage: 15
   _shiftOnly: 0
   _alignToDirection: 1
+  _keepUpright: 1
   _redirectDamageMultiplier: 2
   _homing: 0
   _turnRate: 200
   _homingTime: 1.2
   _homingStopDistance: 0.8
   _homingAimHeight: 0.35
+  _homingSideOffset: 0
+  _homingSideRelease: 1.5
+  _staggerOnRedirectHit: 0
   _redirectSpeedMultiplier: 2.5
   _destroysEnemyBullets: 1
   _clashPadding: 0.05

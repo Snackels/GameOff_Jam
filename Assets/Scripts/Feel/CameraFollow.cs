@@ -16,12 +16,35 @@ public class CameraFollow : MonoBehaviour {
     [Tooltip("Seconds to catch up. Lower = snappier.")]
     [SerializeField] float _smoothTime = 0.12f;
 
+    [Header("Focus (boss scream etc.)")]
+    [Tooltip("How far the camera slides toward the focus target (0 = stays on you, 1 = centred on it).")]
+    [Range(0f, 1f)][SerializeField] float _focusPull = 0.6f;
+    [Tooltip("Seconds to blend into and out of the focus.")]
+    [SerializeField] float _focusBlend = 0.25f;
+
+    static CameraFollow _instance;
     Camera _cam;
     Vector3 _pos;
     Vector3 _vel;
+    float _baseSize;
+    Transform _focus;
+    Vector2 _focusOffset;
+    float _focusZoom = 1f;
+    float _focusUntil;
+    float _focusWeight;
+
+    public static void Focus(Transform target, Vector2 offset, float zoom, float duration) {
+        if (_instance == null || target == null) return;
+        _instance._focus = target;
+        _instance._focusOffset = offset;
+        _instance._focusZoom = zoom;
+        _instance._focusUntil = Time.unscaledTime + duration;
+    }
 
     void Awake() {
+        _instance = this;
         _cam = GetComponent<Camera>();
+        if (_cam != null) _baseSize = _cam.orthographicSize;
         if (_target == null) {
             GameObject p = GameObject.Find("Player");
             if (p != null) _target = p.transform;
@@ -35,7 +58,16 @@ public class CameraFollow : MonoBehaviour {
 
     void LateUpdate() {
         if (_target == null) return;
-        _pos = Vector3.SmoothDamp(_pos, Desired(), ref _vel, _smoothTime);
+        bool focusing = _focus != null && Time.unscaledTime < _focusUntil;
+        _focusWeight = Mathf.MoveTowards(_focusWeight, focusing ? 1f : 0f, Time.unscaledDeltaTime / Mathf.Max(0.01f, _focusBlend));
+        Vector3 desired = Desired();
+        if (_focusWeight > 0f && _focus != null) {
+            Vector3 f = _focus.position + (Vector3)_focusOffset;
+            f.z = desired.z;
+            desired = Vector3.Lerp(desired, f, _focusWeight * _focusPull);
+        }
+        if (_cam != null && _baseSize > 0f) _cam.orthographicSize = Mathf.Lerp(_baseSize, _baseSize * _focusZoom, _focusWeight);
+        _pos = Vector3.SmoothDamp(_pos, desired, ref _vel, _smoothTime);
         Apply();
     }
 

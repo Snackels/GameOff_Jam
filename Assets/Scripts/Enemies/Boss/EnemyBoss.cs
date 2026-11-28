@@ -8,6 +8,7 @@ public class EnemyBoss : EnemyBase {
     [SerializeField] float _moveSpeed = 1.8f;
     [Tooltip("Notices you inside this distance.")]
     [SerializeField] float _aggroRange = 10f;
+    [SerializeField] bool _waitForGate;
     [Header("Punish window (stands still after an attack so you can hit back)")]
     [SerializeField] float _comboRecover = 1.5f;
     [SerializeField] float _slamRecover = 1.1f;
@@ -60,9 +61,10 @@ public class EnemyBoss : EnemyBase {
 
     [Header("'>' projectiles")]
     [SerializeField] Projectile _arrowPrefab;
-    [SerializeField] int _arrowsPerSwing = 3;
-    [Tooltip("Seconds between the arrows of one burst. Keep it above the player's parry cooldown (0.5) so each one can be parried.")]
-    [SerializeField] float _arrowInterval = 0.55f;
+    [Tooltip("He swings this many times in a row (random between min and max), one homing arrow per swing.")]
+    [SerializeField] Vector2Int _swingsPerAttack = new Vector2Int(2, 4);
+    [Tooltip("Animation speed of the follow-up swings after the first (the first uses the normal timing).")]
+    [SerializeField] float _repeatSwingSpeed = 1.25f;
     [Tooltip("Arrows leave this many degrees off to the left / right (they alternate sides and curve in from that side).")]
     [SerializeField] float _arrowSpread = 25f;
     [Tooltip("Where the arrows come out, from his feet, facing right (the sword tip on the strike frame).")]
@@ -150,6 +152,56 @@ public class EnemyBoss : EnemyBase {
     [Tooltip("Size of the slash drawings (1 = as drawn). The hitboxes in the list are already sized for this.")]
     [SerializeField] float _slashFxScale = 1.4f;
 
+    [Header("Phase 2 (same moves, harder)")]
+    [Tooltip("Phase 2 starts when his HP drops to this fraction (0.5 = half).")]
+    [Range(0, 1)][SerializeField] float _phase2At = 0.5f;
+    [SerializeField] int _p2MaxSlams = 4;
+    [Tooltip("Animation speed of the combo in phase 2 (1.2 = 20% faster).")]
+    [SerializeField] float _p2ComboSpeed = 1.2f;
+    [Tooltip("Animation speed of the cast in phase 2.")]
+    [SerializeField] float _p2CastSpeed = 1.25f;
+    [Tooltip("Chance that he skips the punish window after an attack and goes straight into another one (any attack in range, repeats allowed).")]
+    [Range(0, 1)][SerializeField] float _p2SkipRecoverChance = 0.25f;
+    [Tooltip("Roam, chase and back-off speed multiplier in phase 2.")]
+    [SerializeField] float _p2MoveSpeed = 1.5f;
+    [Tooltip("Most attacks he can chain like that before he has to take a punish window.")]
+    [SerializeField] int _p2MaxChain = 1;
+    [Tooltip("Fast straight arrows fired in a fan at the first swing, before the homing ones.")]
+    [SerializeField] Projectile _p2FastArrowPrefab;
+    [SerializeField] int _p2FastArrows = 3;
+    [Tooltip("Degrees between the fast arrows of the fan.")]
+    [SerializeField] float _p2FastSpread = 15f;
+
+    [Header("Phase 2 scream")]
+    [Tooltip("How long he screams (sword raised, the cast pose).")]
+    [SerializeField] float _screamTime = 2f;
+    [Tooltip("Cast clip frame he holds while screaming (sword up).")]
+    [SerializeField] int _screamFrame = 1;
+    [Tooltip("Camera size while focused on him (0.8 = zoom in 20%).")]
+    [SerializeField] float _screamZoom = 0.8f;
+    [Tooltip("Point on him the camera leans toward (from his feet).")]
+    [SerializeField] Vector2 _screamFocusOffset = new Vector2(0f, 0.9f);
+    [SerializeField] float _screamShake = 0.12f;
+
+    [Header("Death")]
+    [Tooltip("Length of the Die clip; he greys out after it.")]
+    [SerializeField] float _dieAnimTime = 0.9f;
+    [SerializeField] float _greyFadeTime = 0.6f;
+    [Tooltip("Colour the body fades to once he's lying dead.")]
+    [SerializeField] Color _corpseColor = new Color(0.55f, 0.55f, 0.6f, 1f);
+    [Tooltip("Black screen with white silhouettes on the killing blow (seconds, real time).")]
+    [SerializeField] float _deathImpactFrame = 0.15f;
+    [SerializeField] float _deathHitStop = 0.2f;
+    [Tooltip("Slow motion while he falls: time scale and how long (real seconds).")]
+    [SerializeField] float _deathSlowScale = 0.3f;
+    [SerializeField] float _deathSlowTime = 1.4f;
+    [SerializeField] float _deathShake = 0.3f;
+    [Tooltip("Small shake when his body hits the ground.")]
+    [SerializeField] float _landShake = 0.12f;
+    [Tooltip("Camera zoom and vignette on him while he dies.")]
+    [SerializeField] float _deathZoom = 0.75f;
+    [SerializeField] float _deathFocusTime = 3f;
+
     [Header("Hitboxes (live only on their frame)")]
     [SerializeField] List<BossHitbox> _hitboxes = new List<BossHitbox> {
         new BossHitbox { clip = "Attack", frame = 2, center = new Vector2(0.62f, 0.92f), size = new Vector2(0.45f, 0.45f), damage = 15f },
@@ -170,13 +222,22 @@ public class EnemyBoss : EnemyBase {
     public override AttackKind Kind => AttackKind.Heavy;
     public bool IsEngaged => Fsm != null && Fsm.IsIn(_engaged);
 
-    HState _idle, _engaged, _chase, _roam, _retreat, _recover, _turn, _swing, _cast, _slam, _combo, _comboWait;
+    public void Engage() {
+        _waitForGate = false;
+        if (Fsm != null && Fsm.IsIn(_idle)) Fsm.Go(_engaged);
+    }
+    public bool InPhase2 => _phase2;
+    int MaxSlams => _phase2 ? _p2MaxSlams : _maxSlams;
+    float MoveMult => _phase2 ? _p2MoveSpeed : 1f;
+
+    HState _idle, _engaged, _chase, _roam, _retreat, _recover, _scream, _turn, _swing, _cast, _slam, _combo, _comboWait;
     readonly List<BossHitbox> _live = new List<BossHitbox>();
     readonly HashSet<BossHitbox> _alreadyHit = new HashSet<BossHitbox>();
     static readonly Collider2D[] _hits = new Collider2D[8];
     Vector2 _aim = Vector2.right;
-    int _arrowsLeft;
-    float _nextArrow;
+    int _swingsLeft;
+    int _swingIndex;
+    int _chainedSkips;
     float _cooldownLeft;
     float _castCooldownLeft;
     float _nextSpark;
@@ -185,6 +246,7 @@ public class EnemyBoss : EnemyBase {
     float _waitingForTurn;
     HState _lastAttack, _pendingPick, _afterRecover;
     float _recoverFor;
+    bool _phase2;
     float _sinceAttack = 99f;
     float _nextStrafeFlip;
     float _strafeSide = 1f;
@@ -213,7 +275,7 @@ public class EnemyBoss : EnemyBase {
         Fsm = new HStateMachine();
         _idle = new HState("Idle") {
             Enter = () => { Move(Vector2.zero); Anim("Idle"); },
-            Tick = () => { if (ToPlayer.magnitude <= _aggroRange) Fsm.Go(_engaged); }
+            Tick = () => { if (!_waitForGate && ToPlayer.magnitude <= _aggroRange) Fsm.Go(_engaged); }
         };
         _engaged = new HState("Engaged") {
             Enter = () => _castCooldownLeft = Mathf.Max(_castCooldownLeft, _firstCastDelay),
@@ -222,6 +284,25 @@ public class EnemyBoss : EnemyBase {
                 _castCooldownLeft -= Time.deltaTime;
                 _slamCooldownLeft -= Time.deltaTime;
                 if (!Fsm.IsIn(_turn)) Face(ToPlayer);
+                if (!_phase2 && !Fsm.IsIn(_turn) && _health.Current <= _health.Max * _phase2At) Fsm.Go(_scream);
+            }
+        };
+        _scream = new HState("Phase2Scream", _engaged) {
+            Enter = () => {
+                _phase2 = true;
+                Move(Vector2.zero);
+                Face(ToPlayer);
+                if (_anim != null) _anim.ShowStill("Cast", _screamFrame);
+                ScreenVignette.Show(_screamTime);
+                GameFeel.Shake(_screamShake, _screamTime);
+                CameraFollow.Focus(transform, _screamFocusOffset, _screamZoom, _screamTime);
+            },
+            Tick = () => {
+                Move(Vector2.zero);
+                if (_scream.Time >= _screamTime) {
+                    _sinceAttack = 0f;
+                    Fsm.Go(_roam);
+                }
             }
         };
         _chase = new HState("Chase", _engaged) {
@@ -230,9 +311,10 @@ public class EnemyBoss : EnemyBase {
                 if (TryAttack()) return;
                 if (ToPlayer.magnitude <= _roamBand.y - 0.3f && OnScreen(_comeBackMargin)) { Fsm.Go(_roam); return; }
                 Anim("Run");
-                Move(PathDirection(_player.position, true) * _moveSpeed + Separation() * 0.3f);
+                Move(PathDirection(_player.position, true) * _moveSpeed * MoveMult + Separation() * 0.3f);
             }
         };
+        _engaged.Initial = _chase;
         _roam = new HState("Roam", _engaged) {
             Enter = () => _nextStrafeFlip = Random.Range(_strafeFlipTime.x, _strafeFlipTime.y),
             Tick = () => {
@@ -247,8 +329,8 @@ public class EnemyBoss : EnemyBase {
                     _nextStrafeFlip = Random.Range(_strafeFlipTime.x, _strafeFlipTime.y);
                 }
                 Vector2 dir = d > 0.001f ? to / d : Vector2.right;
-                Vector2 v = Vector2.Perpendicular(dir) * _strafeSide * _roamSpeed;
-                if (d < _roamBand.x) v -= dir * _roamSpeed;
+                Vector2 v = Vector2.Perpendicular(dir) * _strafeSide * _roamSpeed * MoveMult;
+                if (d < _roamBand.x) v -= dir * _roamSpeed * MoveMult;
                 if (!HasClearPath(Pos + v.normalized, false, out _, 1f)) { _strafeSide = -_strafeSide; v = -v; }
                 Move(v + Separation() + MakeWay());
                 Anim(v.sqrMagnitude > 0.01f ? "Run" : "Idle");
@@ -268,13 +350,13 @@ public class EnemyBoss : EnemyBase {
                 Vector2 away = to.sqrMagnitude > 0.001f ? -to.normalized : Vector2.left;
                 if (TooLongOffscreen()) { Fsm.Go(_chase); return; }
                 if (to.magnitude >= _retreatDistance || _retreat.Time >= _retreatMaxTime) { Fsm.Go(_roam); return; }
-                Move(away * _retreatSpeed + Separation());
+                Move(away * _retreatSpeed * MoveMult + Separation());
                 Face(away);
                 Anim("Run");
             }
         };
         _turn = new HState("Turn", _engaged) {
-            Exit = () => { _sinceAttack = 0f; EndTurn(); ClearHitboxes(); _arrowsLeft = 0; _charging = false; StopLeap(); }
+            Exit = () => { _flashAt = -1f; _sinceAttack = 0f; EndTurn(); ClearHitboxes(); _charging = false; StopLeap(); }
         };
         _slam = new HState("JumpSlam", _turn) {
             Enter = () => {
@@ -368,14 +450,24 @@ public class EnemyBoss : EnemyBase {
                 Move(Vector2.zero);
                 _aim = AimAtPlayer(_muzzle);
                 Face(_aim);
-                _arrowsLeft = 0;
+                _swingsLeft = Random.Range(_swingsPerAttack.x, _swingsPerAttack.y + 1);
+                _swingIndex = 0;
                 PlayFrames("Attack");
             },
             Tick = () => {
                 Move(Vector2.zero);
-                TickArrows();
+                if (_flashAt > 0f && Time.time >= _flashAt) {
+                    _flashAt = -1f;
+                    if (Flash != null) Flash.Pulse(1f, _preHitFlash, _swingTellColor);
+                }
                 TickHitboxes();
-                if (_anim.Done && _arrowsLeft <= 0) {
+                if (_anim.Done) {
+                    _swingsLeft--;
+                    _swingIndex++;
+                    if (_swingsLeft > 0) {
+                        if (_anim != null) _anim.PlayFrames("Attack", true, 0, _repeatSwingSpeed);
+                        return;
+                    }
                     _cooldownLeft = _swingCooldown;
                     Recover(_swingRecover, _roam);
                 }
@@ -402,7 +494,11 @@ public class EnemyBoss : EnemyBase {
 
         if (clip == "Attack" && Fsm.IsIn(_swing)) {
             if (frame == _swingTellFrame) SwingTell();
-            if (frame == _swingFireFrame) { _arrowsLeft = _arrowsPerSwing; _nextArrow = 0f; TickArrows(); }
+            if (frame == _swingFireFrame) {
+                if (_swingIndex == 0 && _phase2 && _p2FastArrowPrefab != null) FireFastFan();
+                int side = _swingIndex % 2 == 0 ? 1 : -1;
+                FireArrow(Quaternion.Euler(0f, 0f, side * _arrowSpread) * _aim, side);
+            }
         }
         if (clip == "JumpAttack" && Fsm.IsIn(_slam)) {
             if (frame == _slamTellFrame) SlamTell(_slamTellFrame);
@@ -410,14 +506,13 @@ public class EnemyBoss : EnemyBase {
             if (frame == _slamFrame) SlamImpact();
             if (frame == _landFrame) {
                 if (_toCombo) Fsm.Go(_comboWait);
-                else if (++_slamCount < _maxSlams && ToPlayer.magnitude <= _slamRange) {
+                else if (++_slamCount < MaxSlams && ToPlayer.magnitude <= _slamRange) {
                     SlamTell(_chainFromFrame);
                     StartJump(_chainFromFrame);
                 }
             }
         }
         if (clip == "Combo" && Fsm.IsIn(_combo)) {
-            if (frame == 0 && Flash != null) Flash.Blink(_comboTellColor, 1, 0.15f, 1f);
             if (System.Array.IndexOf(_comboTellFrames, frame) >= 0) _flashAt = Time.time + Mathf.Max(0f, FrameTime("Combo", frame) - _preHitFlash);
             int strike = System.Array.IndexOf(_comboStrikeFrames, frame);
             if (strike >= 0) {
@@ -490,9 +585,29 @@ public class EnemyBoss : EnemyBase {
     }
 
     void Recover(float seconds, HState next) {
+        if (_phase2 && _chainedSkips < _p2MaxChain && Random.value < _p2SkipRecoverChance) {
+            HState chain = PickAnyAttack();
+            if (chain != null) {
+                _chainedSkips++;
+                _lastAttack = chain;
+                Fsm.Go(chain);
+                return;
+            }
+        }
+        _chainedSkips = 0;
         _recoverFor = seconds;
         _afterRecover = next;
         Fsm.Go(_recover);
+    }
+
+    HState PickAnyAttack() {
+        float d = ToPlayer.magnitude;
+        var pool = new List<HState>();
+        if (d >= _castMinRange && _castWavePrefab != null) pool.Add(_cast);
+        if (d <= _slamRange) pool.Add(_slam);
+        if (d >= _swingMinRange && _arrowPrefab != null) pool.Add(_swing);
+        if (pool.Count == 0) return null;
+        return pool[Random.Range(0, pool.Count)];
     }
 
     int NextComboStrike(int frame) {
@@ -556,16 +671,11 @@ public class EnemyBoss : EnemyBase {
         Vector2 from = Local(_slamWaveOffset);
         GameFeel.Shake(0.08f, 0.15f);
         if (_slamWavePrefab == null) return;
-        if (_slamWaveOnLastOnly && _slamCount < _maxSlams - 1) return;
-        Vector2 dir = new Vector2(_slamSide, 0f);
+        if (_slamWaveOnLastOnly && !_phase2 && _slamCount < MaxSlams - 1) return;
+        Vector2 dir = AimAtPlayer(_slamWaveOffset);
         Projectile p = Instantiate(_slamWavePrefab, from, Quaternion.identity);
         var sr = p.GetComponent<SpriteRenderer>();
         if (sr != null) sr.color = _slamWaveTint;
-        if (dir.x < 0f) {
-            Vector3 sc = p.transform.localScale;
-            sc.y = -Mathf.Abs(sc.y);
-            p.transform.localScale = sc;
-        }
         p.Init(dir);
     }
 
@@ -613,11 +723,6 @@ public class EnemyBoss : EnemyBase {
         Projectile p = Instantiate(_castWavePrefab, from, Quaternion.identity);
         var sr = p.GetComponent<SpriteRenderer>();
         if (sr != null) sr.color = _castColor;
-        if (_aim.x < 0f) {
-            Vector3 sc = p.transform.localScale;
-            sc.y = -Mathf.Abs(sc.y);
-            p.transform.localScale = sc;
-        }
         p.Init(_aim);
         GameFeel.Spark(from, _aim, _castColor, 1.2f, 12);
         GameFeel.Shake(0.06f, 0.15f);
@@ -627,22 +732,22 @@ public class EnemyBoss : EnemyBase {
         _aim = AimAtPlayer(_muzzle);
         Face(_aim);
         float tell = FrameTime("Attack", _swingTellFrame);
-        if (Flash != null) Flash.Blink(_swingTellColor, 2, tell / 2f, 0.8f);
+        _flashAt = Time.time + Mathf.Max(0f, tell - _preHitFlash);
         if (Tele != null) {
             Tele.Aim(tell, _swingTellColor, _swingAimLength, () => _aim, 1.5f);
         }
     }
 
-    void TickArrows() {
-        if (_arrowsLeft <= 0) return;
-        _nextArrow -= Time.deltaTime;
-        while (_arrowsLeft > 0 && _nextArrow <= 0f) {
-            int i = _arrowsPerSwing - _arrowsLeft;
-            float mid = (_arrowsPerSwing - 1) * 0.5f;
-            int side = i % 2 == 0 ? 1 : -1;
-            FireArrow(Quaternion.Euler(0f, 0f, side * _arrowSpread) * _aim, side);
-            _arrowsLeft--;
-            _nextArrow += _arrowInterval;
+
+    void FireFastFan() {
+        Vector2 aim = AimAtPlayer(_muzzle);
+        float mid = (_p2FastArrows - 1) * 0.5f;
+        for (int i = 0; i < _p2FastArrows; i++) {
+            Vector2 d = Quaternion.Euler(0f, 0f, (i - mid) * _p2FastSpread) * aim;
+            Projectile p = Instantiate(_p2FastArrowPrefab, Local(_muzzle), Quaternion.identity);
+            var sr = p.GetComponent<SpriteRenderer>();
+            if (sr != null) sr.color = _arrowTint;
+            p.Init(d);
         }
     }
 
@@ -701,7 +806,8 @@ public class EnemyBoss : EnemyBase {
     float FrameTime(string clip, int frame) {
         var c = _anim != null ? _anim.Get(clip) : null;
         if (c == null || c.frameMs == null || frame >= c.frameMs.Length) return 0.3f;
-        return c.frameMs[frame] / 1000f;
+        float speed = _anim != null && _anim.Current == clip ? _anim.EffectiveSpeed : 1f;
+        return c.frameMs[frame] / 1000f / speed;
     }
 
     void Anim(string state) {
@@ -709,7 +815,14 @@ public class EnemyBoss : EnemyBase {
     }
 
     void PlayFrames(string clip) {
-        if (_anim != null) _anim.PlayFrames(clip, true);
+        if (_anim != null) _anim.PlayFrames(clip, true, 0, ClipSpeed(clip));
+    }
+
+    float ClipSpeed(string clip) {
+        if (!_phase2) return 1f;
+        if (clip == "Combo") return _p2ComboSpeed;
+        if (clip == "Cast") return _p2CastSpeed;
+        return 1f;
     }
 
     void Face(Vector2 dir) {
@@ -718,10 +831,45 @@ public class EnemyBoss : EnemyBase {
         else if (dir.x < -_turnDeadZone) _body.flipX = true;
     }
 
+    protected override bool KeepCorpse => true;
+
+    protected override void OnCorpse() {
+        StopLeap();
+        ClearHitboxes();
+        if (_slashFx != null) _slashFx.enabled = false;
+        if (_anim != null) _anim.PlayState("Die", true);
+        GameFeel.ImpactFrame(_deathImpactFrame);
+        GameFeel.HitStop(_deathHitStop);
+        GameFeel.SlowMo(_deathSlowScale, _deathSlowTime);
+        GameFeel.Shake(_deathShake, 0.6f);
+        Vector3 chest = transform.position + Vector3.up * 0.8f;
+        GameFeel.Spark(chest, Vector2.left, Color.white, 2f, 24);
+        GameFeel.Spark(chest, Vector2.right, Color.white, 2f, 24);
+        GameFeel.Spark(chest, Vector2.up, Color.white, 2f, 16);
+        CameraFollow.Focus(transform, _screamFocusOffset, _deathZoom, _deathFocusTime);
+        ScreenVignette.Show(_deathFocusTime);
+        StartCoroutine(GreyOut());
+    }
+
+    System.Collections.IEnumerator GreyOut() {
+        yield return new WaitForSeconds(_dieAnimTime);
+        GameFeel.Shake(_landShake, 0.25f);
+        GameFeel.Spark(transform.position + Vector3.up * 0.1f, Vector2.left, new Color(0.8f, 0.8f, 0.8f), 1.4f, 10);
+        GameFeel.Spark(transform.position + Vector3.up * 0.1f, Vector2.right, new Color(0.8f, 0.8f, 0.8f), 1.4f, 10);
+        Color from = _body != null ? _body.color : Color.white;
+        float t = 0f;
+        while (t < _greyFadeTime) {
+            t += Time.deltaTime;
+            if (_body != null) _body.color = Color.Lerp(from, _corpseColor, t / _greyFadeTime);
+            yield return null;
+        }
+        if (_body != null) _body.color = _corpseColor;
+        if (_body != null) _body.sortingOrder -= 1;
+    }
+
     protected override void OnInterrupted() {
         Move(Vector2.zero);
         ClearHitboxes();
-        _arrowsLeft = 0;
         _charging = false;
         StopLeap();
         if (_slashFx != null) _slashFx.enabled = false;

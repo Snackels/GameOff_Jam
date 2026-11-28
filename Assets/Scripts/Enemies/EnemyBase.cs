@@ -286,11 +286,15 @@ public abstract class EnemyBase : MonoBehaviour {
         GameFeel.Spark(transform.position, Vector2.up, _deathSparkColor, 1.3f, _deathSparks);
         GameFeel.Spark(transform.position, Vector2.down, _deathSparkColor, 1.3f, _deathSparks / 2);
         if (_flash != null) _flash.Pulse(1f, 0.1f);
-        DeathPuff.Spawn(transform.position + Vector3.up * _deathPuffHeight, _deathPuffColor);
+        if (!KeepCorpse) DeathPuff.Spawn(transform.position + Vector3.up * _deathPuffHeight, _deathPuffColor);
         GameFeel.SlowMo(_deathSlowMoScale, _deathSlowMoTime);
         GameFeel.HitStop(0.06f);
         GameFeel.Shake(0.1f, 0.2f);
         foreach (var c in GetComponentsInChildren<Collider2D>()) c.enabled = false;
+        if (KeepCorpse) { OnCorpse(); return; }
         Destroy(gameObject, 0.05f);
     }
+
+    protected virtual bool KeepCorpse => false;
+    protected virtual void OnCorpse() { }
 }

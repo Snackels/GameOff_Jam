@@ -9,6 +9,8 @@ public class Projectile : MonoBehaviour {
     [SerializeField] bool _shiftOnly;
     [Tooltip("Turn the sprite to face where it flies (for long shapes like the swipe).")]
     [SerializeField] bool _alignToDirection;
+    [Tooltip("When it flies left, mirror it instead of turning it upside down (keeps the flat side of the slash at the bottom).")]
+    [SerializeField] bool _keepUpright;
     [Tooltip("Damage multiplier when you slash it back into an enemy.")]
     [SerializeField] float _redirectDamageMultiplier = 2f;
 
@@ -63,13 +65,25 @@ public class Projectile : MonoBehaviour {
     Transform _player;
     static readonly Collider2D[] _clashHits = new Collider2D[8];
 
+    public System.Action<HitResult> Resolved;
+
     public bool IsFrozen => _frozenTimer > 0;
 
     public void Init(Vector2 dir, int homingSide = 0) {
         _dir = dir.normalized;
         _fireDir = _dir;
         _homingSide = homingSide;
-        if (_alignToDirection) transform.right = _dir;
+        Align();
+    }
+
+    void Align() {
+        if (!_alignToDirection) return;
+        transform.right = _dir;
+        if (_keepUpright) {
+            Vector3 sc = transform.localScale;
+            sc.y = Mathf.Abs(sc.y) * (_dir.x < 0f ? -1f : 1f);
+            transform.localScale = sc;
+        }
     }
 
     void Awake() {
@@ -129,7 +143,7 @@ public class Projectile : MonoBehaviour {
         float angle = Vector2.SignedAngle(_dir, to);
         float step = Mathf.Clamp(angle, -_turnRate * Time.deltaTime, _turnRate * Time.deltaTime);
         _dir = ((Vector2)(Quaternion.Euler(0f, 0f, step) * _dir)).normalized;
-        if (_alignToDirection) transform.right = _dir;
+        Align();
     }
 
     void DestroyTouchingEnemyBullets() {
@@ -150,7 +164,7 @@ public class Projectile : MonoBehaviour {
         _frozenTimer = 0;
         _redirected = true;
         _life = 0;
-        if (_alignToDirection) transform.right = _dir;
+        Align();
         if (_sr != null) _sr.color = Color.white;
         if (_redirectArrow != null) _redirectArrow.enabled = false;
     }
@@ -199,7 +213,11 @@ public class Projectile : MonoBehaviour {
         HitResult result = player.ReceiveHit(gameObject, origin, _damage, _shiftOnly);
         Debug.Log($"Projectile hit player: {result}");
 
-        if (result == HitResult.Ignored) return;
+        if (result == HitResult.Ignored) {
+            Resolved?.Invoke(result);
+            return;
+        }
+        if (result != HitResult.Full) Resolved?.Invoke(result);
 
         if (result == HitResult.Freeze) {
             _frozenTimer = _freezeTime;

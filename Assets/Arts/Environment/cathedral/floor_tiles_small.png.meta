@@ -1,0 +1,754 @@
+fileFormatVersion: 2
+guid: 4cc5cdfb9b0804144938da4c0b299848
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 9043602622000392613
+    second: floor_tiles_small_0
+  - first:
+      213: 1692033899135748156
+    second: floor_tiles_small_1
+  - first:
+      213: -4686834834524160397
+    second: floor_tiles_small_2
+  - first:
+      213: 3910818481548005466
+    second: floor_tiles_small_3
+  - first:
+      213: -429229399941055142
+    second: floor_tiles_small_4
+  - first:
+      213: 4394055322549518881
+    second: floor_tiles_small_5
+  - first:
+      213: -7166282668122417511
+    second: floor_tiles_small_6
+  - first:
+      213: 7938308169063837493
+    second: floor_tiles_small_7
+  - first:
+      213: 6459394311741648450
+    second: floor_tiles_small_8
+  - first:
+      213: -5875199050594956862
+    second: floor_tiles_small_9
+  - first:
+      213: -4846479571958012546
+    second: floor_tiles_small_10
+  - first:
+      213: -5917765692386166283
+    second: floor_tiles_small_11
+  - first:
+      213: -553388589542035217
+    second: floor_tiles_small_12
+  - first:
+      213: 8743837083702261969
+    second: floor_tiles_small_13
+  - first:
+      213: -623964741943526103
+    second: floor_tiles_small_14
+  - first:
+      213: -7958154406086929090
+    second: floor_tiles_small_15
+  - first:
+      213: 8565339463061017935
+    second: floor_tiles_small_16
+  - first:
+      213: -3719437222138732914
+    second: floor_tiles_small_17
+  - first:
+      213: 7950251678895017864
+    second: floor_tiles_small_18
+  - first:
+      213: -6541895987692753688
+    second: floor_tiles_small_19
+  - first:
+      213: -1816737767486049243
+    second: floor_tiles_small_20
+  - first:
+      213: -8170089796758842084
+    second: floor_tiles_small_21
+  - first:
+      213: 3738039659526619976
+    second: floor_tiles_small_22
+  - first:
+      213: 942711454678961406
+    second: floor_tiles_small_23
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 7
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 256
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: floor_tiles_small_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 863
+        width: 209
+        height: 305
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a9ef1e6ba4518d70800000000000000
+      internalID: 9043602622000392613
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_1
+      rect:
+        serializedVersion: 2
+        x: 287
+        y: 863
+        width: 210
+        height: 305
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c38c7e1dddf4b7710800000000000000
+      internalID: 1692033899135748156
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_2
+      rect:
+        serializedVersion: 2
+        x: 575
+        y: 863
+        width: 210
+        height: 305
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37eb247cc8405feb0800000000000000
+      internalID: -4686834834524160397
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_3
+      rect:
+        serializedVersion: 2
+        x: 863
+        y: 863
+        width: 210
+        height: 305
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a5093b540b4064630800000000000000
+      internalID: 3910818481548005466
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_4
+      rect:
+        serializedVersion: 2
+        x: 1151
+        y: 863
+        width: 210
+        height: 305
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a5dfb5982221b0af0800000000000000
+      internalID: -429229399941055142
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_5
+      rect:
+        serializedVersion: 2
+        x: 1439
+        y: 863
+        width: 209
+        height: 305
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1228afff802dafc30800000000000000
+      internalID: 4394055322549518881
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_6
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 575
+        width: 209
+        height: 210
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9965686c1ef3c8c90800000000000000
+      internalID: -7166282668122417511
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_7
+      rect:
+        serializedVersion: 2
+        x: 287
+        y: 575
+        width: 210
+        height: 210
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 53fa1a688398a2e60800000000000000
+      internalID: 7938308169063837493
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_8
+      rect:
+        serializedVersion: 2
+        x: 575
+        y: 575
+        width: 210
+        height: 210
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 24e2a8737e064a950800000000000000
+      internalID: 6459394311741648450
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_9
+      rect:
+        serializedVersion: 2
+        x: 863
+        y: 575
+        width: 210
+        height: 210
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c943947799177ea0800000000000000
+      internalID: -5875199050594956862
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_10
+      rect:
+        serializedVersion: 2
+        x: 1151
+        y: 575
+        width: 210
+        height: 210
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e75614ec188ddbcb0800000000000000
+      internalID: -4846479571958012546
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_11
+      rect:
+        serializedVersion: 2
+        x: 1439
+        y: 575
+        width: 209
+        height: 210
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f93459d47fdfdda0800000000000000
+      internalID: -5917765692386166283
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_12
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 287
+        width: 209
+        height: 210
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe0b7918208f158f0800000000000000
+      internalID: -553388589542035217
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_13
+      rect:
+        serializedVersion: 2
+        x: 287
+        y: 287
+        width: 210
+        height: 210
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d8f5f33089585970800000000000000
+      internalID: 8743837083702261969
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_14
+      rect:
+        serializedVersion: 2
+        x: 575
+        y: 287
+        width: 210
+        height: 210
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92d76148f5b3757f0800000000000000
+      internalID: -623964741943526103
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_15
+      rect:
+        serializedVersion: 2
+        x: 863
+        y: 287
+        width: 210
+        height: 210
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e359a755bb4fe8190800000000000000
+      internalID: -7958154406086929090
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_16
+      rect:
+        serializedVersion: 2
+        x: 1151
+        y: 287
+        width: 210
+        height: 210
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f45136c4cd23ed670800000000000000
+      internalID: 8565339463061017935
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_17
+      rect:
+        serializedVersion: 2
+        x: 1439
+        y: 287
+        width: 209
+        height: 210
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e8e1e0a8d87e16cc0800000000000000
+      internalID: -3719437222138732914
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_18
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 209
+        height: 209
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 88f8d7b97c7f45e60800000000000000
+      internalID: 7950251678895017864
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_19
+      rect:
+        serializedVersion: 2
+        x: 287
+        y: 0
+        width: 210
+        height: 209
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8ec250872448635a0800000000000000
+      internalID: -6541895987692753688
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_20
+      rect:
+        serializedVersion: 2
+        x: 575
+        y: 0
+        width: 210
+        height: 209
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 52435fe30a6a9c6e0800000000000000
+      internalID: -1816737767486049243
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_21
+      rect:
+        serializedVersion: 2
+        x: 863
+        y: 0
+        width: 210
+        height: 209
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c155529ed920e9e80800000000000000
+      internalID: -8170089796758842084
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_22
+      rect:
+        serializedVersion: 2
+        x: 1151
+        y: 0
+        width: 210
+        height: 209
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 843086ee34f20e330800000000000000
+      internalID: 3738039659526619976
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_tiles_small_23
+      rect:
+        serializedVersion: 2
+        x: 1439
+        y: 0
+        width: 209
+        height: 209
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: efcc4d5c21f251d00800000000000000
+      internalID: 942711454678961406
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      floor_tiles_small_0: 9043602622000392613
+      floor_tiles_small_1: 1692033899135748156
+      floor_tiles_small_10: -4846479571958012546
+      floor_tiles_small_11: -5917765692386166283
+      floor_tiles_small_12: -553388589542035217
+      floor_tiles_small_13: 8743837083702261969
+      floor_tiles_small_14: -623964741943526103
+      floor_tiles_small_15: -7958154406086929090
+      floor_tiles_small_16: 8565339463061017935
+      floor_tiles_small_17: -3719437222138732914
+      floor_tiles_small_18: 7950251678895017864
+      floor_tiles_small_19: -6541895987692753688
+      floor_tiles_small_2: -4686834834524160397
+      floor_tiles_small_20: -1816737767486049243
+      floor_tiles_small_21: -8170089796758842084
+      floor_tiles_small_22: 3738039659526619976
+      floor_tiles_small_23: 942711454678961406
+      floor_tiles_small_3: 3910818481548005466
+      floor_tiles_small_4: -429229399941055142
+      floor_tiles_small_5: 4394055322549518881
+      floor_tiles_small_6: -7166282668122417511
+      floor_tiles_small_7: 7938308169063837493
+      floor_tiles_small_8: 6459394311741648450
+      floor_tiles_small_9: -5875199050594956862
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

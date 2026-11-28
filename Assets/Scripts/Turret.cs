@@ -5,6 +5,15 @@ public class Turret : MonoBehaviour {
     [SerializeField] Projectile _projectilePrefab;
     [SerializeField] Transform _target;
     [SerializeField] Transform _firePoint;
+    [SerializeField] Collider2D _activeZone;
+    [Tooltip("Tutorial turret: shuts off for good once the player parries, dodges or Shift-parries one of its shots.")]
+    [SerializeField] bool _stopOnSuccess;
+    [SerializeField] bool _stopOnParry = true;
+    [SerializeField] bool _stopOnDodge = true;
+    [SerializeField] bool _stopOnShiftParry = true;
+    [SerializeField] float _stopDelay = 0.6f;
+
+    bool _off;
 
     [Header("Pattern")]
     [SerializeField] int _shotsPerGroup = 4;
@@ -13,17 +22,33 @@ public class Turret : MonoBehaviour {
     [SerializeField] float _startDelay = 1f;
 
     void Start() {
+        if (_target == null) {
+            var pc = FindFirstObjectByType<PlayerController>();
+            if (pc != null) _target = pc.transform;
+        }
         StartCoroutine(FireLoop());
     }
 
+    bool InZone() {
+        if (_target == null) return false;
+        if (_activeZone == null) return true;
+        return _activeZone.OverlapPoint(_target.position);
+    }
+
     IEnumerator FireLoop() {
-        yield return new WaitForSeconds(_startDelay);
         while (true) {
-            for (int i = 0; i < _shotsPerGroup; i++) {
-                Fire();
-                yield return new WaitForSeconds(_shotInterval);
+            while (!InZone()) {
+                if (_off) yield break;
+                yield return null;
             }
-            yield return new WaitForSeconds(_groupInterval);
+            yield return new WaitForSeconds(_startDelay);
+            while (InZone() && !_off) {
+                for (int i = 0; i < _shotsPerGroup && !_off; i++) {
+                    Fire();
+                    yield return new WaitForSeconds(_shotInterval);
+                }
+                yield return new WaitForSeconds(_groupInterval);
+            }
         }
     }
 
@@ -34,5 +59,20 @@ public class Turret : MonoBehaviour {
 
         Projectile p = Instantiate(_projectilePrefab, origin, Quaternion.identity);
         p.Init(dir);
+        if (_stopOnSuccess) p.Resolved += OnShotResolved;
+    }
+
+    void OnShotResolved(HitResult r) {
+        if (_off) return;
+        bool ok = (r == HitResult.Ignored && _stopOnDodge)
+            || ((r == HitResult.Perfect || r == HitResult.Imperfect) && _stopOnParry)
+            || (r == HitResult.Freeze && _stopOnShiftParry);
+        if (!ok) return;
+        StartCoroutine(ShutOff());
+    }
+
+    IEnumerator ShutOff() {
+        yield return new WaitForSeconds(_stopDelay);
+        _off = true;
     }
 }

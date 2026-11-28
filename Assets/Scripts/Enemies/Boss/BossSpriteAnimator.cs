@@ -30,6 +30,7 @@ public class BossSpriteAnimator : MonoBehaviour {
     int _frame;
     float _t;
     bool _done;
+    float _clipSpeed = 1f;
 
     public event Action<string, int> FrameEntered;
 
@@ -37,6 +38,7 @@ public class BossSpriteAnimator : MonoBehaviour {
     public int Frame => _frame;
     public bool Done => _done;
     public bool PlayingFrames => _clip != null;
+    public float EffectiveSpeed => Mathf.Max(0.01f, _speed * _clipSpeed);
 
     void Awake() {
         if (_target == null) _target = GetComponent<SpriteRenderer>();
@@ -55,7 +57,7 @@ public class BossSpriteAnimator : MonoBehaviour {
         _now = state + " (Animator)";
     }
 
-    public void PlayFrames(string name, bool restart = false, int startFrame = 0) {
+    public void PlayFrames(string name, bool restart = false, int startFrame = 0, float speed = 1f) {
         if (!restart && _clip != null && _clip.name == name) return;
         var c = Get(name);
         if (c == null || c.frames == null || c.frames.Length == 0) {
@@ -66,7 +68,21 @@ public class BossSpriteAnimator : MonoBehaviour {
         _clip = c;
         _state = null;
         _done = false;
+        _clipSpeed = Mathf.Max(0.01f, speed);
         ShowFrame(Mathf.Clamp(startFrame, 0, c.frames.Length - 1));
+    }
+
+    public void ShowStill(string name, int frame) {
+        var c = Get(name);
+        if (c == null || c.frames == null || c.frames.Length == 0) return;
+        if (_animator != null) _animator.enabled = false;
+        _clip = c;
+        _state = null;
+        _frame = Mathf.Clamp(frame, 0, c.frames.Length - 1);
+        _t = 0f;
+        _done = true;
+        if (_target != null) _target.sprite = c.frames[_frame];
+        _now = c.name + " [" + _frame + "] (held)";
     }
 
     public float FrameSeconds(string name, int from, int to) {
@@ -74,7 +90,7 @@ public class BossSpriteAnimator : MonoBehaviour {
         if (c == null) return 0f;
         float s = 0f;
         for (int i = Mathf.Max(0, from); i <= to && i < c.frames.Length; i++) s += FrameSec(c, i);
-        return s / Mathf.Max(0.01f, _speed);
+        return s / EffectiveSpeed;
     }
 
     public BossClip Get(string name) {
@@ -88,12 +104,12 @@ public class BossSpriteAnimator : MonoBehaviour {
         if (c == null) return 0f;
         float s = 0f;
         for (int i = 0; i < c.frames.Length; i++) s += FrameSec(c, i);
-        return s / Mathf.Max(0.01f, _speed);
+        return s / EffectiveSpeed;
     }
 
     void Update() {
         if (_clip == null || _done) return;
-        _t += Time.deltaTime * _speed;
+        _t += Time.deltaTime * EffectiveSpeed;
         while (_clip != null && !_done && _t >= FrameSec(_clip, _frame)) {
             _t -= FrameSec(_clip, _frame);
             int next = _frame + 1;

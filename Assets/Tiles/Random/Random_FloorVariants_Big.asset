@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 05ff3d31eb2cd7649b9b4ea52df8dc54, type: 3}
+  m_Name: Random_FloorVariants_Big
+  m_EditorClassIdentifier: Assembly-CSharp::RandomRotateTile
+  _sprites:
+  - {fileID: -3208749754600435374, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: 5212093664357420152, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: 5531580802472637119, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: -1283999466123736181, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: 461777868527022217, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: 9108176094254754944, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: -59459071324848656, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: -7092694756851175968, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: 762352392776264942, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: 8675643056704760335, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: 7227945131924106886, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: 4528136683855946114, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: -8835606779682074562, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: -3024705689263287677, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: 5283924487509317749, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: 625490176874377099, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: -497123087903794591, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: 774091692273527076, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: 2328504056665000512, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: 2122768033788891606, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: -5750800186368518054, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: -4191722955787774651, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: 6848094086328361566, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: -1289139988385305203, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: -3599050796627824256, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: 121592398348793825, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: 1208441648492728565, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  - {fileID: -5467497945545133739, guid: 0da8f38f51034e94b992d99353f8ceeb, type: 3}
+  _randomRotation: 1
+  _randomFlip: 1
+  _seed: 0
+  _color: {r: 1, g: 1, b: 1, a: 1}
+  _colliderType: 0
