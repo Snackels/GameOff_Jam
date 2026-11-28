@@ -12,6 +12,13 @@ public class EnemySwiper : EnemyBase {
     [SerializeField] float _cooldown = 2.5f;
     [SerializeField] float _muzzleDistance = 0.6f;
 
+    [Header("Animation")]
+    [SerializeField] string _attackClip = "Attack";
+    [Tooltip("Attack frame held during the wind-up (sword raised).")]
+    [SerializeField] int _windupFrame = 2;
+    [Tooltip("Attack frame the swing plays from when the wave is thrown.")]
+    [SerializeField] int _strikeFrame = 3;
+
     [Header("Losing interest")]
     [SerializeField] float _loseInterestRange = 13f;
 
@@ -60,9 +67,10 @@ public class EnemySwiper : EnemyBase {
             Enter = () => {
                 Move(Vector2.zero);
                 _preHitFlashed = false;
+                LookHold(_attackClip, _windupFrame, ToPlayer);
                 if (Flash != null) Flash.Blink(_windupColor, 3, _windup / 3f, 0.8f);
                 if (Tele != null) {
-                    Tele.Swipe(_windup, _windupColor, () => ToPlayer, _muzzleDistance + 0.3f, _swipeMarkWidth, 2f);
+                    Tele.Swipe(_windup, _windupColor, () => ToPlayer, (_muzzleDistance * Size) + 0.3f, _swipeMarkWidth, 2f);
                 }
             },
             Exit = ResetScale,
@@ -75,6 +83,7 @@ public class EnemySwiper : EnemyBase {
                     if (Flash != null) Flash.Pulse(1f, _preHitFlash);
                 }
                 if (_windupState.Time >= _windup) {
+                    LookPlay(_attackClip, _strikeFrame, ToPlayer);
                     Fire(ToPlayer.normalized);
                     Fsm.Go(_reposition);
                 }
@@ -89,7 +98,8 @@ public class EnemySwiper : EnemyBase {
 
     void Fire(Vector2 dir) {
         if (_swipePrefab == null) return;
-        Projectile p = Instantiate(_swipePrefab, Pos + dir * _muzzleDistance, Quaternion.identity);
+        Sfx.Play("EnemySwipe");
+        Projectile p = Instantiate(_swipePrefab, Pos + dir * (_muzzleDistance * Size), Quaternion.identity);
         p.Init(dir);
     }
 

@@ -104,6 +104,7 @@ GameObject:
   - component: {fileID: 1756170162076652539}
   - component: {fileID: -2443100680416534251}
   - component: {fileID: 6626142645958335636}
+  - component: {fileID: 3743780631042998217}
   m_Layer: 0
   m_Name: Boss_Arrow
   m_TagString: Untagged
@@ -239,6 +240,7 @@ MonoBehaviour:
   _damage: 8
   _shiftOnly: 0
   _alignToDirection: 1
+  _keepUpright: 0
   _redirectDamageMultiplier: 2
   _homing: 1
   _turnRate: 160
@@ -279,3 +281,20 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &3743780631042998217
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7353922214207544445}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a4f4e25b2f79464fb349d0b7f44c76c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpriteFlash
+  _flashColor: {r: 1, g: 1, b: 1, a: 1}
+  _sortingOffset: 1
+  _glow: 1.8
+  _idleGlow: 0.45
+  _debugAmount: 0

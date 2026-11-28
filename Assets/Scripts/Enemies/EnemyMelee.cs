@@ -24,7 +24,22 @@ public class EnemyMelee : EnemyBase {
 
     [Header("Strike visual")]
     [SerializeField] SpriteRenderer _strikeFx;
-    [SerializeField] float _strikeFxTime = 0.1f;
+    [Tooltip("Slash VFX frames, played in order over Strike Fx Time.")]
+    [SerializeField] Sprite[] _strikeFxFrames;
+    [SerializeField] float _strikeFxTime = 0.24f;
+    [Tooltip("Size of the slash VFX.")]
+    [SerializeField] float _strikeFxScale = 0.8f;
+    [Tooltip("How far in front of it the slash VFX appears.")]
+    [SerializeField] float _strikeFxForward = 0.7f;
+    [Tooltip("Raises the slash VFX to chest height.")]
+    [SerializeField] float _strikeFxHeight = 0.5f;
+
+    [Header("Animation")]
+    [SerializeField] string _attackClip = "Attack";
+    [Tooltip("Attack frame held while it winds up (arm pulled back before the slap).")]
+    [SerializeField] int _windupFrame = 1;
+    [Tooltip("Attack frame the strike plays from.")]
+    [SerializeField] int _strikeFrame = 2;
 
     [Header("Losing interest")]
     [Tooltip("Gives up and goes back to Idle when you get this far away (bigger than Aggro Range so it doesn't flicker).")]
@@ -110,7 +125,7 @@ public class EnemyMelee : EnemyBase {
             Tick = () => {
                 if (_approach.Time > _giveUpApproachAfter) { Fsm.Go(_wait); return; }
                 Vector2 to = ToPlayer;
-                if (to.magnitude > _attackRange) Move(PathDirection(_player.position, true) * _moveSpeed + Separation() * 0.3f);
+                if (to.magnitude > (_attackRange * Size)) Move(PathDirection(_player.position, true) * _moveSpeed + Separation() * 0.3f);
                 else Fsm.Go(_telegraph);
             }
         };
@@ -118,6 +133,7 @@ public class EnemyMelee : EnemyBase {
         _telegraph = new HState("Telegraph", _turn) {
             Enter = () => {
                 Move(Vector2.zero);
+                LookHold(_attackClip, _windupFrame, ToPlayer);
                 if (Flash != null) Flash.Blink(_windupColor, 3, _windup / 3f, 0.8f);
             },
             Tick = () => { if (_telegraph.Time >= _windup) Fsm.Go(_attack); }
@@ -131,8 +147,8 @@ public class EnemyMelee : EnemyBase {
             Enter = () => _stepInTime = Mathf.Max(_strikeGaps[_strike], _tellTime + 0.01f) - _tellTime,
             Tick = () => {
                 Vector2 to = ToPlayer;
-                if (to.magnitude > _comboDistance)
-                    Move(to.normalized * Mathf.Min(_comboStepSpeed, (to.magnitude - _comboDistance) / Mathf.Max(0.01f, Time.deltaTime)));
+                if (to.magnitude > (_comboDistance * Size))
+                    Move(to.normalized * Mathf.Min(_comboStepSpeed, (to.magnitude - (_comboDistance * Size)) / Mathf.Max(0.01f, Time.deltaTime)));
                 else Move(Vector2.zero);
                 if (_stepIn.Time >= _stepInTime) Fsm.Go(_tell);
             }
@@ -143,9 +159,10 @@ public class EnemyMelee : EnemyBase {
                 Move(Vector2.zero);
                 Vector2 to = ToPlayer;
                 _swingDir = to.sqrMagnitude > 0.0001f ? to.normalized : _swingDir;
+                LookHold(_attackClip, _windupFrame, _swingDir);
                 if (Flash != null) Flash.Pulse(0.9f, _tellTime);
                 if (Tele != null) {
-                    Tele.Aim(_tellTime, Color.white, _strikeReach, () => _swingDir, 1.5f);
+                    Tele.Aim(_tellTime, Color.white, (_strikeReach * Size), () => _swingDir, 1.5f);
                 }
             },
             Tick = () => {
@@ -207,7 +224,7 @@ public class EnemyMelee : EnemyBase {
         _dart = new HState("Dart", _sneak) {
             Tick = () => {
                 if (_dart.Time > 2f) { Fsm.Go(_retreat); return; }
-                if (ToPlayer.magnitude > _attackRange) Move(PathDirection(_player.position, true) * _sneakSpeed);
+                if (ToPlayer.magnitude > (_attackRange * Size)) Move(PathDirection(_player.position, true) * _sneakSpeed);
                 else Fsm.Go(_sneakTellState);
             }
         };
@@ -217,9 +234,10 @@ public class EnemyMelee : EnemyBase {
                 Move(Vector2.zero);
                 Vector2 to = ToPlayer;
                 _swingDir = to.sqrMagnitude > 0.0001f ? to.normalized : _swingDir;
+                LookHold(_attackClip, _windupFrame, _swingDir);
                 if (Flash != null) Flash.Blink(_windupColor, 1, _sneakTell, 0.9f);
                 if (Tele != null) {
-                    Tele.Aim(_sneakTell, _windupColor, _strikeReach, () => _swingDir, 1.5f);
+                    Tele.Aim(_sneakTell, _windupColor, (_strikeReach * Size), () => _swingDir, 1.5f);
                 }
             },
             Tick = () => {
@@ -251,10 +269,12 @@ public class EnemyMelee : EnemyBase {
     }
 
     void Strike(float damage) {
-        Move(_swingDir * _strikeLunge);
+        Move(_swingDir * (_strikeLunge * Size));
+        LookPlay(_attackClip, _strikeFrame, _swingDir);
         ShowFx();
+        Sfx.Play("EnemySwing");
         Vector2 to = ToPlayer;
-        if (to.magnitude <= _strikeReach && Vector2.Angle(_swingDir, to) <= _strikeArc) {
+        if (to.magnitude <= (_strikeReach * Size) && Vector2.Angle(_swingDir, to) <= _strikeArc) {
             StrikePlayer(Pos, damage);
         }
     }
@@ -263,16 +283,27 @@ public class EnemyMelee : EnemyBase {
         if (_strikeFx == null) return;
         _fxTimer = _strikeFxTime;
         _strikeFx.enabled = true;
-        _strikeFx.transform.position = Pos + _swingDir * (_strikeReach * 0.5f);
-        _strikeFx.transform.right = _swingDir;
-        _strikeFx.transform.localScale = new Vector3(_strikeReach, 0.12f, 1f);
+        float side = _swingDir.x < 0f ? -1f : 1f;
+        _strikeFx.transform.position = Pos + new Vector2(side * _strikeFxForward * Size, _strikeFxHeight * Size);
+        _strikeFx.transform.rotation = Quaternion.identity;
+        _strikeFx.flipX = side < 0f;
+        _strikeFx.flipY = false;
+        Color c = _strikeFx.color; c.a = 1f; _strikeFx.color = c;
+        SetFxFrame();
+        _strikeFx.transform.localScale = Vector3.one * _strikeFxScale;
     }
 
     void UpdateFx() {
         if (_strikeFx == null) return;
         _fxTimer -= Time.deltaTime;
         _strikeFx.enabled = _fxTimer > 0;
-        Color c = _strikeFx.color; c.a = Mathf.Clamp01(_fxTimer / _strikeFxTime); _strikeFx.color = c;
+        if (_strikeFx.enabled) SetFxFrame();
+    }
+
+    void SetFxFrame() {
+        if (_strikeFxFrames == null || _strikeFxFrames.Length == 0) return;
+        float k = 1f - Mathf.Clamp01(_fxTimer / Mathf.Max(0.01f, _strikeFxTime));
+        _strikeFx.sprite = _strikeFxFrames[Mathf.Min(_strikeFxFrames.Length - 1, (int)(k * _strikeFxFrames.Length))];
     }
 
     protected override void OnInterrupted() {

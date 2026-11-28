@@ -8,6 +8,14 @@ public class GameFeel : MonoBehaviour {
     [SerializeField] Color _dimColor = new Color(0, 0, 0, 0.85f);
     [SerializeField] int _dimSortingOrder = 1000;
 
+    [Header("Screen shake")]
+    [Tooltip("Multiplies every screen shake in the game. 0 = no shake.")]
+    [SerializeField] float _shakeScale = 1f;
+    [Tooltip("Biggest shake allowed, in world units.")]
+    [SerializeField] float _shakeMax = 0.3f;
+    [Tooltip("How fast the shake wobbles. Lower = smoother, less jittery.")]
+    [SerializeField] float _shakeFrequency = 22f;
+
     [Header("Hit sparks (child particle system, your Hit_Spark sheet)")]
     [SerializeField] ParticleSystem _sparks;
 
@@ -53,6 +61,8 @@ public class GameFeel : MonoBehaviour {
 
     public static void Shake(float amplitude, float duration) {
         if (I == null) return;
+        amplitude = Mathf.Min(amplitude * I._shakeScale, I._shakeMax);
+        if (amplitude <= 0f) return;
         if (amplitude < I._shakeAmp * (1f - I._shakeTime / Mathf.Max(0.001f, I._shakeDuration))) return;
         I._shakeAmp = amplitude;
         I._shakeDuration = duration;
@@ -92,6 +102,7 @@ public class GameFeel : MonoBehaviour {
     }
 
     void Update() {
+        if (PauseMenu.IsPaused) return;
         bool slow = Time.unscaledTime < _slowEnd;
         if (Time.timeScale == 0f) {
             if (Time.unscaledTime >= _hitStopEnd) Time.timeScale = slow ? _slowScale : 1f;
@@ -123,7 +134,8 @@ public class GameFeel : MonoBehaviour {
         if (_shakeTime < _shakeDuration) {
             _shakeTime += Time.unscaledDeltaTime;
             float k = 1f - Mathf.Clamp01(_shakeTime / _shakeDuration);
-            Vector2 o = Random.insideUnitCircle * _shakeAmp * k * k;
+            float t = Time.unscaledTime * _shakeFrequency;
+            Vector2 o = new Vector2(Mathf.PerlinNoise(t, 0.3f) * 2f - 1f, Mathf.PerlinNoise(0.7f, t) * 2f - 1f) * _shakeAmp * k * k;
             _lastShake = new Vector3(o.x, o.y, 0f);
             _cam.position += _lastShake;
         }

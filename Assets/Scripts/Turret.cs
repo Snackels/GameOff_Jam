@@ -15,6 +15,19 @@ public class Turret : MonoBehaviour {
 
     bool _off;
 
+    [Header("Squish")]
+    [Tooltip("The turret's sprite. It squashes on every shot and breathes while idle.")]
+    [SerializeField] Transform _visual;
+    [Tooltip("How flat it squashes on a shot (0.25 = 25%).")]
+    [SerializeField] float _shotSquash = 0.25f;
+    [Tooltip("Seconds to spring back after a shot.")]
+    [SerializeField] float _squashTime = 0.15f;
+    [SerializeField] float _breathe = 0.03f;
+    [SerializeField] float _breatheSpeed = 3f;
+
+    Vector3 _visualScale;
+    float _kick;
+
     [Header("Pattern")]
     [SerializeField] int _shotsPerGroup = 4;
     [SerializeField] float _shotInterval = 0.15f;
@@ -22,11 +35,20 @@ public class Turret : MonoBehaviour {
     [SerializeField] float _startDelay = 1f;
 
     void Start() {
+        if (_visual != null) _visualScale = _visual.localScale;
         if (_target == null) {
             var pc = FindFirstObjectByType<PlayerController>();
             if (pc != null) _target = pc.transform;
         }
         StartCoroutine(FireLoop());
+    }
+
+    void Update() {
+        if (_visual == null) return;
+        _kick = Mathf.MoveTowards(_kick, 0f, Time.deltaTime / Mathf.Max(0.01f, _squashTime));
+        float b = Mathf.Sin(Time.time * _breatheSpeed) * _breathe;
+        float q = _shotSquash * _kick;
+        _visual.localScale = new Vector3(_visualScale.x * (1f + q - b), _visualScale.y * (1f - q + b), _visualScale.z);
     }
 
     bool InZone() {
@@ -54,9 +76,11 @@ public class Turret : MonoBehaviour {
 
     void Fire() {
         if (_target == null) return;
+        Sfx.Play("TurretShoot");
         Vector3 origin = _firePoint != null ? _firePoint.position : transform.position;
         Vector2 dir = ((Vector2)(_target.position - origin)).normalized;
 
+        _kick = 1f;
         Projectile p = Instantiate(_projectilePrefab, origin, Quaternion.identity);
         p.Init(dir);
         if (_stopOnSuccess) p.Resolved += OnShotResolved;

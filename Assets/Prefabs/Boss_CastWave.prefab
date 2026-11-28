@@ -103,6 +103,7 @@ GameObject:
   - component: {fileID: 7373951446108733946}
   - component: {fileID: 9148762143550176541}
   - component: {fileID: 5622981502152559112}
+  - component: {fileID: 8044796409812674163}
   m_Layer: 0
   m_Name: Boss_CastWave
   m_TagString: Untagged
@@ -245,7 +246,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Projectile
   _speed: 6
   _lifetime: 3.5
-  _damage: 30
+  _damage: 25
   _shiftOnly: 1
   _alignToDirection: 1
   _keepUpright: 1
@@ -267,3 +268,20 @@ MonoBehaviour:
   _arrowDistance: 0.45
   _arrowSize: 0.6
   _spentAlpha: 0.35
+--- !u!114 &8044796409812674163
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6593395938841724272}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a4f4e25b2f79464fb349d0b7f44c76c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpriteFlash
+  _flashColor: {r: 1, g: 0.2, b: 0.15, a: 1}
+  _sortingOffset: 1
+  _glow: 1.8
+  _idleGlow: 0.45
+  _debugAmount: 0

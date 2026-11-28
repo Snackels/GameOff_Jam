@@ -254,6 +254,7 @@ public class PlayerController : MonoBehaviour {
 
                 _lastDashPressTime = -999f;
                 if (_stamina != null) _stamina.TrySpend(_dashCost);
+                Sfx.Play("Dash");
 
                 float dashSpeed = _dashDistance / _dashTime;
 
@@ -600,6 +601,7 @@ public class PlayerController : MonoBehaviour {
         switch (result) {
             case HitResult.Full:
                 _flinchDir = -dir;
+                Sfx.Play("PlayerHurt");
                 GameFeel.HitStop(_flinchHitStop);
                 GameFeel.Shake(_flinchShake, 0.25f);
                 _flash.Pulse(0.9f, 0.2f, _flinchFlashColor);
@@ -609,17 +611,20 @@ public class PlayerController : MonoBehaviour {
                 GameFeel.Spark(contact, dir, _imperfectSparkColor, _imperfectSparkScale, _imperfectSparkCount);
                 GameFeel.Ring(contact, _imperfectSparkColor, _parryRingRadius * _imperfectRingScale, _parryRingTime, _parryRingWidth);
                 GameFeel.Shake(_innerShake, 0.15f);
+                Sfx.Play("ParryImperfect");
                 _flash.Blink(_innerBlinkColor, _innerBlinks, _innerBlinkInterval);
                 break;
             case HitResult.Perfect:
                 GameFeel.Spark(contact, dir, _perfectSparkColor, _perfectSparkScale, _perfectSparkCount);
                 GameFeel.Ring(contact, _perfectSparkColor, _parryRingRadius, _parryRingTime, _parryRingWidth);
                 GameFeel.HitStop(_perfectHitStop);
+                Sfx.Play("ParryPerfect");
                 GameFeel.Shake(_perfectShake, 0.12f);
                 _flash.Pulse(0.6f, 0.12f);
                 break;
             case HitResult.Freeze:
                 GameFeel.Spark(contact, dir, _freezeSparkColor, _perfectSparkScale * 1.2f, _freezeSparkCount);
+                Sfx.Play("ShiftFreeze");
                 break;
         }
     }

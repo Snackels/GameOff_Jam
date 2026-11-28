@@ -103,6 +103,7 @@ GameObject:
   - component: {fileID: 7373951446108733946}
   - component: {fileID: 9148762143550176541}
   - component: {fileID: 5622981502152559112}
+  - component: {fileID: 869843974367603140}
   m_Layer: 0
   m_Name: SwipeWave
   m_TagString: Untagged
@@ -120,7 +121,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.3, y: 1.6, z: 1}
+  m_LocalScale: {x: 9, y: 9, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2149585788634716396}
@@ -152,7 +153,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: d4dc149f98fdd0640b78a760cd766d8d, type: 2}
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -175,8 +176,8 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: de10b7899275ae54182f4e1d66c32183, type: 3}
-  m_Color: {r: 1, g: 0.2, b: 0.15, a: 1}
+  m_Sprite: {fileID: 21300000, guid: 47ac8bf059d8a134895ff854d5ba6b95, type: 3}
+  m_Color: {r: 1, g: 0.05, b: 0.05, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -219,7 +220,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0.1, y: 0}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -229,7 +230,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1, y: 1}
+  m_Size: {x: 0.18, y: 0.86}
   m_EdgeRadius: 0
 --- !u!114 &5622981502152559112
 MonoBehaviour:
@@ -246,8 +247,9 @@ MonoBehaviour:
   _speed: 3.36
   _lifetime: 4
   _damage: 35
-  _shiftOnly: 0
+  _shiftOnly: 1
   _alignToDirection: 1
+  _keepUpright: 1
   _redirectDamageMultiplier: 2
   _homing: 0
   _turnRate: 200
@@ -266,3 +268,20 @@ MonoBehaviour:
   _arrowDistance: 0.45
   _arrowSize: 0.6
   _spentAlpha: 0.35
+--- !u!114 &869843974367603140
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6593395938841724272}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a4f4e25b2f79464fb349d0b7f44c76c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpriteFlash
+  _flashColor: {r: 1, g: 0.05, b: 0.05, a: 1}
+  _sortingOffset: 1
+  _glow: 1.8
+  _idleGlow: 0.45
+  _debugAmount: 0

@@ -77,10 +77,28 @@ public abstract class EnemyBase : MonoBehaviour {
     public bool IsFrozen => Time.time < _frozenUntil;
     public bool IsStaggered => Time.time < _staggerUntil;
     protected bool IsDead => _health.IsDead;
+    public bool Dead => _health == null || _health.IsDead;
+    public bool InCombat => !Dead && Fsm != null && Fsm.Leaf != null && !Fsm.PathName.StartsWith("Idle");
     protected Vector2 Pos => transform.position;
+    protected float Size => Mathf.Abs(transform.lossyScale.x);
     protected Vector2 ToPlayer => _player != null ? (Vector2)_player.position - Pos : Vector2.zero;
     protected SpriteFlash Flash => _flash;
     protected TelegraphFx Tele { get; private set; }
+    protected EnemySprite Look { get; private set; }
+
+    protected void LookHold(string clip, int frame, Vector2 face) {
+        if (Look == null) return;
+        Look.Face(face);
+        Look.Hold(clip, frame);
+    }
+
+    protected void LookPlay(string clip, int frame, Vector2 face) {
+        if (Look == null) return;
+        Look.Face(face);
+        Look.Play(clip, frame);
+    }
+
+    protected void LookRelease() { if (Look != null) Look.Release(); }
 
     protected virtual void Awake() {
         _health = GetComponent<Health>();
@@ -89,6 +107,7 @@ public abstract class EnemyBase : MonoBehaviour {
         _rb.freezeRotation = true;
         _col = GetComponent<Collider2D>();
         Tele = GetComponent<TelegraphFx>();
+        Look = GetComponentInChildren<EnemySprite>();
         if (_body == null) _body = GetComponentInChildren<SpriteRenderer>();
         _flash = _body != null ? _body.GetComponent<SpriteFlash>() : null;
         if (_body != null) _baseColor = _body.color;
@@ -210,9 +229,9 @@ public abstract class EnemyBase : MonoBehaviour {
             if (o == this || o.IsDead) continue;
             Vector2 d = Pos - o.Pos;
             float dist = d.magnitude;
-            if (dist >= _personalSpace) continue;
+            if (dist >= (_personalSpace * Size)) continue;
             if (dist < 0.001f) d = Random.insideUnitCircle;
-            push += d.normalized * (1f - dist / _personalSpace);
+            push += d.normalized * (1f - dist / (_personalSpace * Size));
         }
         return push * _separationStrength;
     }
@@ -230,9 +249,9 @@ public abstract class EnemyBase : MonoBehaviour {
             float t = Mathf.Clamp01(Vector2.Dot(Pos - a, ab) / len2);
             Vector2 away = Pos - (a + ab * t);
             float dist = away.magnitude;
-            if (dist >= _laneWidth) continue;
+            if (dist >= (_laneWidth * Size)) continue;
             if (dist < 0.001f) away = Vector2.Perpendicular(ab);
-            push += away.normalized * (1f - dist / _laneWidth);
+            push += away.normalized * (1f - dist / (_laneWidth * Size));
         }
         return push * _makeWayStrength;
     }
@@ -256,6 +275,7 @@ public abstract class EnemyBase : MonoBehaviour {
         if (Tele != null) Tele.Hide();
         if (_flash != null) _flash.Pulse(0.8f, 0.12f);
         OnInterrupted();
+        LookRelease();
         EndTurn();
     }
 
@@ -263,6 +283,7 @@ public abstract class EnemyBase : MonoBehaviour {
         _frozenUntil = Time.time + _freezeDuration;
         if (Tele != null) Tele.Hide();
         OnInterrupted();
+        LookRelease();
         EndTurn();
     }
 
@@ -282,6 +303,7 @@ public abstract class EnemyBase : MonoBehaviour {
     void OnDied() {
         if (Tele != null) Tele.Hide();
         OnInterrupted();
+        LookRelease();
         EndTurn();
         GameFeel.Spark(transform.position, Vector2.up, _deathSparkColor, 1.3f, _deathSparks);
         GameFeel.Spark(transform.position, Vector2.down, _deathSparkColor, 1.3f, _deathSparks / 2);

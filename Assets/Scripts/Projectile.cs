@@ -191,9 +191,22 @@ public class Projectile : MonoBehaviour {
         _redirectArrow.color = c;
     }
 
+    bool IsWall(Collider2D other) {
+        if (other.isTrigger) return false;
+        if (other.GetComponentInParent<PlayerController>() != null) return false;
+        if (other.GetComponentInParent<EnemyBase>() != null) return false;
+        if (other.GetComponentInParent<Projectile>() != null) return false;
+        return other.attachedRigidbody == null || other.attachedRigidbody.bodyType != RigidbodyType2D.Dynamic;
+    }
+
     void OnTriggerEnter2D(Collider2D other) {
         if (_spent) return;
         if (IsFrozen) return;
+        if (IsWall(other)) {
+            GameFeel.Spark(transform.position, -_dir, Color.white, 0.8f, 5);
+            Destroy(gameObject);
+            return;
+        }
         if (_redirected) {
             var enemy = other.GetComponentInParent<EnemyBase>();
             if (enemy == null) return;

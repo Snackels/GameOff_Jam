@@ -4,6 +4,10 @@ using UnityEngine;
 public class SpriteFlash : MonoBehaviour {
     [SerializeField] Color _flashColor = Color.white;
     [SerializeField] int _sortingOffset = 1;
+    [Tooltip("HDR brightness of the flash. Above about 1.3 it blooms (needs a Bloom volume).")]
+    [SerializeField] float _glow = 2.2f;
+    [Tooltip("Constant flash amount, 0 = off. Use on projectiles so they glow all the time.")]
+    [Range(0, 1)][SerializeField] float _idleGlow;
 
     [Header("Debug")]
     [Range(0, 1)][SerializeField] float _debugAmount;
@@ -28,10 +32,13 @@ public class SpriteFlash : MonoBehaviour {
         }
         _overlay = t.GetComponent<SpriteRenderer>();
         if (_overlay == null) _overlay = t.gameObject.AddComponent<SpriteRenderer>();
-        if (_overlay.sharedMaterial == null || _overlay.sharedMaterial.shader.name != "GUI/Text Shader") {
+        Material glow = Resources.Load<Material>("FlashGlow");
+        if (glow != null) _overlay.sharedMaterial = new Material(glow);
+        else {
             Shader sh = Shader.Find("GUI/Text Shader");
             if (sh != null) _overlay.sharedMaterial = new Material(sh);
         }
+        if (_overlay.sharedMaterial != null && _overlay.sharedMaterial.HasProperty("_Glow")) _overlay.sharedMaterial.SetFloat("_Glow", _glow);
         _overlay.enabled = false;
     }
 
@@ -53,7 +60,7 @@ public class SpriteFlash : MonoBehaviour {
     }
 
     void LateUpdate() {
-        float a = Mathf.Max(_amount, _debugAmount);
+        float a = Mathf.Max(_amount, Mathf.Max(_debugAmount, _idleGlow));
         Color col = _flashColor;
         if (_pulse > a) { a = _pulse; col = _pulseColor; }
         if (Time.time < _blinkEnd) {

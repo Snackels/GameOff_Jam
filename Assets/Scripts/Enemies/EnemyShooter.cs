@@ -11,6 +11,16 @@ public class EnemyShooter : EnemyBase {
     [SerializeField] float _shotInterval = 0.25f;
     [SerializeField] float _burstCooldown = 1.6f;
     [SerializeField] float _muzzleDistance = 0.45f;
+    [Tooltip("Raises the bullet spawn to gun height.")]
+    [SerializeField] float _muzzleHeight = 0.5f;
+
+    [Header("Muzzle flash")]
+    [SerializeField] SpriteRenderer _muzzleFlash;
+    [SerializeField] float _muzzleFlashTime = 0.06f;
+    [SerializeField] float _muzzleFlashScale = 0.5f;
+
+    [Header("Animation")]
+    [SerializeField] string _shotClip = "Shot";
 
     [Header("Losing interest")]
     [SerializeField] float _loseInterestRange = 12f;
@@ -27,6 +37,8 @@ public class EnemyShooter : EnemyBase {
 
     HState _idle, _engaged, _wait, _turn, _tell, _fire;
     int _shotsLeft;
+    float _muzzleOffAt;
+    Collider2D _playerCol;
     float _nextShot;
 
     protected override void Awake() {
@@ -49,6 +61,7 @@ public class EnemyShooter : EnemyBase {
         };
         _tell = new HState("Tell", _turn) {
             Enter = () => {
+                LookHold(_shotClip, 0, ToPlayer);
                 if (Flash != null) Flash.Blink(_tellColor, 2, _tellTime / 2f, 0.7f);
                 if (Tele != null) Tele.Aim(_tellTime, _tellColor, _aimLineLength, () => ToPlayer);
             },
@@ -69,14 +82,32 @@ public class EnemyShooter : EnemyBase {
 
     protected override void Tick() {
         Move(Vector2.zero);
+        if (_muzzleFlash != null && _muzzleFlash.enabled && Time.time >= _muzzleOffAt) _muzzleFlash.enabled = false;
         Fsm.Tick(Time.deltaTime);
     }
 
     void Shoot() {
         if (_bulletPrefab == null || _player == null) return;
+        Sfx.Play("EnemyShoot");
         Vector2 dir = ToPlayer.normalized;
-        Projectile p = Instantiate(_bulletPrefab, Pos + dir * _muzzleDistance, Quaternion.identity);
+        Vector2 muzzle = Pos + dir * (_muzzleDistance * Size) + Vector2.up * (_muzzleHeight * Size);
+        Vector2 target = (Vector2)_player.position;
+        if (_playerCol == null) _playerCol = _player.GetComponentInChildren<Collider2D>();
+        if (_playerCol != null) target = _playerCol.bounds.center;
+        dir = (target - muzzle).normalized;
+        Projectile p = Instantiate(_bulletPrefab, muzzle, Quaternion.identity);
         p.Init(dir);
+        LookPlay(_shotClip, 0, dir);
+        ShowMuzzle(muzzle, dir);
+    }
+
+    void ShowMuzzle(Vector2 at, Vector2 dir) {
+        if (_muzzleFlash == null) return;
+        _muzzleFlash.enabled = true;
+        _muzzleFlash.transform.position = at;
+        _muzzleFlash.transform.right = dir;
+        _muzzleFlash.transform.localScale = Vector3.one * _muzzleFlashScale;
+        _muzzleOffAt = Time.time + _muzzleFlashTime;
     }
 
     protected override void OnInterrupted() {

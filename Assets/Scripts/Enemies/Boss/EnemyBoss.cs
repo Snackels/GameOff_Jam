@@ -182,6 +182,8 @@ public class EnemyBoss : EnemyBase {
     [Tooltip("Point on him the camera leans toward (from his feet).")]
     [SerializeField] Vector2 _screamFocusOffset = new Vector2(0f, 0.9f);
     [SerializeField] float _screamShake = 0.12f;
+    [Tooltip("Impact frame when the phase 2 scream starts (real seconds, 0 = off).")]
+    [SerializeField] float _screamImpactFrame = 0.1f;
 
     [Header("Death")]
     [Tooltip("Length of the Die clip; he greys out after it.")]
@@ -290,10 +292,12 @@ public class EnemyBoss : EnemyBase {
         _scream = new HState("Phase2Scream", _engaged) {
             Enter = () => {
                 _phase2 = true;
+                Sfx.Play("BossScream");
                 Move(Vector2.zero);
                 Face(ToPlayer);
                 if (_anim != null) _anim.ShowStill("Cast", _screamFrame);
                 ScreenVignette.Show(_screamTime);
+                GameFeel.ImpactFrame(_screamImpactFrame);
                 GameFeel.Shake(_screamShake, _screamTime);
                 CameraFollow.Focus(transform, _screamFocusOffset, _screamZoom, _screamTime);
             },
@@ -670,6 +674,7 @@ public class EnemyBoss : EnemyBase {
         Move(Vector2.zero);
         Vector2 from = Local(_slamWaveOffset);
         GameFeel.Shake(0.08f, 0.15f);
+        Sfx.Play("BossSlam");
         if (_slamWavePrefab == null) return;
         if (_slamWaveOnLastOnly && !_phase2 && _slamCount < MaxSlams - 1) return;
         Vector2 dir = AimAtPlayer(_slamWaveOffset);
@@ -687,6 +692,7 @@ public class EnemyBoss : EnemyBase {
         _slashFx.transform.localPosition = new Vector3(FacingLeft ? -_slashFxOffset : _slashFxOffset, 0f, 0f);
         _slashFx.transform.localScale = new Vector3(_slashFxScale, _slashFxScale, 1f);
         _slashFx.enabled = true;
+        Sfx.Play("BossSlash");
         _fxTimer = _slashFxTime;
         UpdateSlashFx();
     }
@@ -724,6 +730,7 @@ public class EnemyBoss : EnemyBase {
         var sr = p.GetComponent<SpriteRenderer>();
         if (sr != null) sr.color = _castColor;
         p.Init(_aim);
+        Sfx.Play("BossCast");
         GameFeel.Spark(from, _aim, _castColor, 1.2f, 12);
         GameFeel.Shake(0.06f, 0.15f);
     }
@@ -753,6 +760,7 @@ public class EnemyBoss : EnemyBase {
 
     void FireArrow(Vector2 dir, int side) {
         if (_arrowPrefab == null) return;
+        Sfx.Play("BossArrow");
         Projectile p = Instantiate(_arrowPrefab, Local(_muzzle), Quaternion.identity);
         var sr = p.GetComponent<SpriteRenderer>();
         if (sr != null) sr.color = _arrowTint;

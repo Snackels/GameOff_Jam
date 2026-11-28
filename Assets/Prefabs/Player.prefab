@@ -628,6 +628,9 @@ GameObject:
   - component: {fileID: 877979981124961085}
   - component: {fileID: 9130521667682409191}
   - component: {fileID: 4421421939321251118}
+  - component: {fileID: 1613360165560338637}
+  - component: {fileID: 2655249229489862501}
+  - component: {fileID: 8929670430069025033}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -680,7 +683,7 @@ Rigidbody2D:
     m_Bits: 0
   m_Interpolate: 0
   m_SleepingMode: 1
-  m_CollisionDetection: 0
+  m_CollisionDetection: 1
   m_Constraints: 4
 --- !u!70 &2000400895807584373
 CapsuleCollider2D:
@@ -886,7 +889,7 @@ MonoBehaviour:
   _readyRingColor: {r: 0.75, g: 0.95, b: 1, a: 0.9}
   _readyRingRadius: 0.45
   _freezeHitStop: 0.12
-  _freezeImpactFrame: 0.05
+  _freezeImpactFrame: 0
   _freezeShake: 0.12
   _freezeRingColor: {r: 1, g: 1, b: 1, a: 1}
   _freezeRingRadius: 1.125
@@ -924,6 +927,59 @@ MonoBehaviour:
   _innerRecoverRate: 8
   _debugReviveAfter: 1.5
   _debugGodMode: 0
+--- !u!114 &1613360165560338637
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6686643045322546579}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b712dccdc92d9c4f86913169f988493, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerRespawn
+  _body: {fileID: 0}
+  _animator: {fileID: 0}
+  _deathPose: Flinch_Down
+  _flashTime: 0.2
+  _freezeTime: 0.35
+  _fallTime: 0.45
+  _fallAngle: 90
+  _deadTint: {r: 0.5, g: 0.5, b: 0.55, a: 1}
+  _slowMoScale: 0.25
+  _slowMoTime: 0.7
+  _delay: 1.5
+--- !u!114 &2655249229489862501
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6686643045322546579}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a4ac3c7fdcbd4424db6cd2324c897bff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HealthSfx
+  _hitKey: 
+  _dieKey: PlayerDie
+  _minDamage: 0.01
+--- !u!114 &8929670430069025033
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6686643045322546579}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eee13b12fee07fd419ae9c594a146e99, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Footsteps
+  _key: Step
+  _interval: 0.3
+  _minSpeed: 0.5
 --- !u!1 &8146539914660642970
 GameObject:
   m_ObjectHideFlags: 0

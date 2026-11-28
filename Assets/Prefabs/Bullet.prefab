@@ -103,6 +103,7 @@ GameObject:
   - component: {fileID: 389068885480515314}
   - component: {fileID: 1756170162076652539}
   - component: {fileID: -2443100680416534251}
+  - component: {fileID: 1534344393522379569}
   m_Layer: 0
   m_Name: Bullet
   m_TagString: Untagged
@@ -120,7 +121,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 1.948, y: 1.171, z: 0}
-  m_LocalScale: {x: 0.32, y: 0.32, z: 0.32}
+  m_LocalScale: {x: 0.3, y: 0.3, z: 0.3}
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 6336333915459634284}
@@ -175,8 +176,8 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
-  m_Color: {r: 1, g: 0.33490568, b: 0.33490568, a: 1}
+  m_Sprite: {fileID: 69562918784497286, guid: f017c058cb4f8c44d83af70c6d4801bf, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -220,7 +221,7 @@ CircleCollider2D:
   m_CompositeOperation: 0
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
-  m_Radius: 0.5
+  m_Radius: 0.35
 --- !u!114 &-2443100680416534251
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -233,14 +234,44 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f57d7c0c7615170418fe0bf9bec161a7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Projectile
-  _speed: 4
+  _speed: 7
   _lifetime: 3
   _damage: 10
   _shiftOnly: 0
-  _alignToDirection: 0
+  _alignToDirection: 1
+  _keepUpright: 0
   _redirectDamageMultiplier: 2
+  _homing: 0
+  _turnRate: 200
+  _homingTime: 1.2
+  _homingStopDistance: 0.8
+  _homingAimHeight: 0.35
+  _homingSideOffset: 0
+  _homingSideRelease: 1.5
+  _staggerOnRedirectHit: 0
+  _redirectSpeedMultiplier: 2.5
+  _destroysEnemyBullets: 1
+  _clashPadding: 0.05
   _freezeTime: 3
   _frozenTint: {r: 0.55, g: 0.9, b: 1, a: 1}
   _redirectArrow: {fileID: 7485725627314254693}
   _arrowDistance: 0.45
+  _arrowSize: 0.6
   _spentAlpha: 0.35
+--- !u!114 &1534344393522379569
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7353922214207544445}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a4f4e25b2f79464fb349d0b7f44c76c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpriteFlash
+  _flashColor: {r: 1, g: 1, b: 1, a: 1}
+  _sortingOffset: 1
+  _glow: 1.8
+  _idleGlow: 0.45
+  _debugAmount: 0

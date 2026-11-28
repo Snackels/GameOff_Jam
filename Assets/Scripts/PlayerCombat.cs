@@ -160,6 +160,7 @@ public class PlayerCombat : MonoBehaviour {
         AttackStep step = _steps[_comboIndex];
         Vector2 aim = AimAndFace("Combo_", "_" + (_comboIndex + 1), true);
         if (_slash != null) _slash.Play(aim, _comboIndex);
+        Sfx.Play("Slash");
 
         _player.SetVelocity(aim * step.lungeDistance / step.lungeTime);
         _player.ConsumeAttack();
@@ -293,6 +294,7 @@ public class PlayerCombat : MonoBehaviour {
         Vector3 c = transform.position + (Vector3)_bodyCenter;
         GameFeel.HitStop(_readyHitStop);
         GameFeel.Shake(_readyShake, 0.1f);
+        Sfx.Play("ShiftReady");
         GameFeel.Ring(c, _readyRingColor, _readyRingRadius, 0.25f, 0.06f);
         if (Flash != null) Flash.Pulse(1f, 0.15f);
     }

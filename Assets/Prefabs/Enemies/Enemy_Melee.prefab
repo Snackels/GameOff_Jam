@@ -389,6 +389,7 @@ GameObject:
   - component: {fileID: 5802922223884308044}
   - component: {fileID: 441363266699891132}
   - component: {fileID: 7524900996149020857}
+  - component: {fileID: 6564141669560836576}
   m_Layer: 0
   m_Name: Enemy_Melee
   m_TagString: Untagged
@@ -406,7 +407,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: -5, y: 1, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 2, y: 2, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5290600651558032151}
@@ -560,7 +561,17 @@ MonoBehaviour:
   _comboDistance: 0.8
   _comboStepSpeed: 5
   _strikeFx: {fileID: 630920062511953329}
-  _strikeFxTime: 0.1
+  _strikeFxFrames:
+  - {fileID: 523468409553616585, guid: 4f6e0b8957eaa754c9796a27e8a77043, type: 3}
+  - {fileID: -6129606775017289928, guid: 4f6e0b8957eaa754c9796a27e8a77043, type: 3}
+  - {fileID: -3077853564503108668, guid: 4f6e0b8957eaa754c9796a27e8a77043, type: 3}
+  _strikeFxTime: 0.24
+  _strikeFxScale: 0.45
+  _strikeFxForward: 0.275
+  _strikeFxHeight: 0.1
+  _attackClip: Attack
+  _windupFrame: 1
+  _strikeFrame: 2
   _loseInterestRange: 12
   _waitDistance: 2.4
   _waitMoveSpeed: 1.1
@@ -599,6 +610,21 @@ MonoBehaviour:
   _swipeDrawPart: 0.6
   _finalFlashTime: 0.12
   _finalFlashColor: {r: 1, g: 1, b: 1, a: 1}
+--- !u!114 &6564141669560836576
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5821607163819346477}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a4ac3c7fdcbd4424db6cd2324c897bff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HealthSfx
+  _hitKey: EnemyHit
+  _dieKey: EnemyDie
+  _minDamage: 0.01
 --- !u!1 &6564012929418294357
 GameObject:
   m_ObjectHideFlags: 0
@@ -610,6 +636,8 @@ GameObject:
   - component: {fileID: 5290600651558032151}
   - component: {fileID: 2262402029373082573}
   - component: {fileID: 2733888485092302613}
+  - component: {fileID: 6544805402620272805}
+  - component: {fileID: 6618620983686233012}
   m_Layer: 0
   m_Name: Body
   m_TagString: Untagged
@@ -626,8 +654,8 @@ Transform:
   m_GameObject: {fileID: 6564012929418294357}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.6, y: 0.6, z: 1}
+  m_LocalPosition: {x: 0, y: -0.3, z: 0}
+  m_LocalScale: {x: 0.5, y: 0.5, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3916973508753088206}
@@ -682,8 +710,8 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: de10b7899275ae54182f4e1d66c32183, type: 3}
-  m_Color: {r: 0.95, g: 0.6, b: 0.25, a: 1}
+  m_Sprite: {fileID: -3928993584912398038, guid: 3d308bed389118c42a0e2d9d09b8ab29, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -707,6 +735,75 @@ MonoBehaviour:
   _flashColor: {r: 1, g: 1, b: 1, a: 1}
   _sortingOffset: 1
   _debugAmount: 0
+--- !u!114 &6544805402620272805
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6564012929418294357}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 672bf48689c78824eb410b2a049d5fe1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossSpriteAnimator
+  _target: {fileID: 2262402029373082573}
+  _animator: {fileID: 0}
+  _speed: 1
+  _clips:
+  - name: Idle
+    frames:
+    - {fileID: -3928993584912398038, guid: 3d308bed389118c42a0e2d9d09b8ab29, type: 3}
+    - {fileID: 2563961982005127921, guid: 3d308bed389118c42a0e2d9d09b8ab29, type: 3}
+    frameMs:
+    - 300
+    - 300
+    loop: 1
+  - name: Walk
+    frames:
+    - {fileID: 7362570113362618467, guid: f2beac14cb7d73745988ed2223efe229, type: 3}
+    - {fileID: -1037764117874268587, guid: f2beac14cb7d73745988ed2223efe229, type: 3}
+    - {fileID: -7545697579574284965, guid: f2beac14cb7d73745988ed2223efe229, type: 3}
+    - {fileID: -3846475842152689103, guid: f2beac14cb7d73745988ed2223efe229, type: 3}
+    frameMs:
+    - 111
+    - 111
+    - 111
+    - 111
+    loop: 1
+  - name: Attack
+    frames:
+    - {fileID: -3429589787062419904, guid: 21a713457da94654c9807306dc99f3fd, type: 3}
+    - {fileID: 9130259613496508808, guid: 21a713457da94654c9807306dc99f3fd, type: 3}
+    - {fileID: -2681606734314021259, guid: 21a713457da94654c9807306dc99f3fd, type: 3}
+    - {fileID: -4290470037570586739, guid: 21a713457da94654c9807306dc99f3fd, type: 3}
+    - {fileID: 6202585519856500101, guid: 21a713457da94654c9807306dc99f3fd, type: 3}
+    frameMs:
+    - 111
+    - 111
+    - 80
+    - 80
+    - 180
+    loop: 0
+  _now: 
+  _debugClip: Combo
+--- !u!114 &6618620983686233012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6564012929418294357}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e35074c5760e3ea42bde64d9cc82fd67, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemySprite
+  _target: {fileID: 2262402029373082573}
+  _idle: Idle
+  _walk: Walk
+  _walkSpeed: 0.15
+  _artFacesLeft: 0
 --- !u!1 &8332003184944458196
 GameObject:
   m_ObjectHideFlags: 0
@@ -788,8 +885,8 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 6
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: de10b7899275ae54182f4e1d66c32183, type: 3}
-  m_Color: {r: 1, g: 0.85, b: 0.6, a: 1}
+  m_Sprite: {fileID: 523468409553616585, guid: 4f6e0b8957eaa754c9796a27e8a77043, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0

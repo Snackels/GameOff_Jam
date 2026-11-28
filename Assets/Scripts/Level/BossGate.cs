@@ -55,6 +55,7 @@ public class BossGate : MonoBehaviour {
             yield return null;
         }
         SetOpen(0f);
+        Sfx.Play("GateSlam");
         GameFeel.Shake(_shakeAmplitude, _shakeDuration);
         for (float t = 0f; t < _squashTime; t += Time.deltaTime) {
             Vector2 s = Vector2.Lerp(_landSquash, Vector2.one, t / _squashTime);
@@ -72,6 +73,7 @@ public class BossGate : MonoBehaviour {
 
     IEnumerator Raise() {
         yield return new WaitForSeconds(_reopenDelay);
+        Sfx.Play("GateOpen");
         for (float t = 0f; t < _raiseTime; t += Time.deltaTime) {
             SetOpen(Mathf.SmoothStep(0f, 1f, t / _raiseTime));
             yield return null;
