@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class EnemyBoss : EnemyBase {
@@ -7,20 +8,207 @@ public class EnemyBoss : EnemyBase {
     [SerializeField] float _moveSpeed = 1.8f;
     [Tooltip("Notices you inside this distance.")]
     [SerializeField] float _aggroRange = 10f;
-    [Tooltip("Stops walking in when this close.")]
-    [SerializeField] float _holdDistance = 2.2f;
-    [Tooltip("Starts walking again only once you're this much past Hold Distance (stops it stutter-stepping).")]
-    [SerializeField] float _holdSlack = 0.4f;
+    [Header("Punish window (stands still after an attack so you can hit back)")]
+    [SerializeField] float _comboRecover = 1.5f;
+    [SerializeField] float _slamRecover = 1.1f;
+    [SerializeField] float _castRecover = 0.9f;
+    [SerializeField] float _swingRecover = 0.6f;
+
+    [Header("Roaming between attacks")]
+    [Tooltip("Between attacks he circles you inside this distance band (min, max).")]
+    [SerializeField] Vector2 _roamBand = new Vector2(3f, 5.5f);
+    [SerializeField] float _roamSpeed = 1.1f;
+    [Tooltip("He switches circling direction every X to Y seconds.")]
+    [SerializeField] Vector2 _strafeFlipTime = new Vector2(1.2f, 2.5f);
+    [Header("Picking the next attack")]
+    [Tooltip("Chance weights when several attacks are ready (higher = picked more often).")]
+    [SerializeField] float _castWeight = 1f;
+    [SerializeField] float _slamWeight = 1.2f;
+    [SerializeField] float _swingWeight = 1f;
+    [Tooltip("The attack he just did gets its weight multiplied by this, so he mixes it up (0 = never repeats).")]
+    [Range(0, 1)][SerializeField] float _repeatPenalty = 0.3f;
+    [Tooltip("After the combo he can't cast for at least this long, so parrying the combo isn't always rewarded with a free cast.")]
+    [SerializeField] float _castLockAfterCombo = 3f;
+    [Tooltip("He roams at least this long after an attack before starting the next one.")]
+    [SerializeField] float _minRoamTime = 0.8f;
+    [Tooltip("After the combo or a slam chain he backs off to this distance, which opens room for the cast and the arrows.")]
+    [SerializeField] float _retreatDistance = 3.5f;
+    [SerializeField] float _retreatSpeed = 3f;
+    [Tooltip("Stops backing off after this long even if he isn't far enough yet (walls).")]
+    [SerializeField] float _retreatMaxTime = 1.2f;
+    [Tooltip("He may walk off screen while roaming. After this many seconds off screen he comes back in.")]
+    [SerializeField] float _offscreenComeBack = 0.5f;
+    [Tooltip("When coming back, he keeps walking in until he's this far inside the screen edge (0.1 = 10% of the screen).")]
+    [SerializeField] float _comeBackMargin = 0.1f;
+    [Tooltip("When he wants to attack but has to wait his turn, he stands still (Idle) for up to this long instead of running on the spot.")]
+    [SerializeField] float _maxPlantedWait = 0.6f;
     [Tooltip("Only turns around once you're this far to its other side (stops it flipping when you're right above/below it).")]
     [SerializeField] float _turnDeadZone = 0.15f;
 
-    public override AttackKind Kind => AttackKind.Heavy;
+    [Header("Swing (Attack clip)")]
+    [Tooltip("Only swings the '>' arrows when you're farther than this.")]
+    [SerializeField] float _swingMinRange = 4.5f;
+    [Tooltip("Seconds between swings.")]
+    [SerializeField] float _swingCooldown = 1.6f;
+    [Tooltip("Attack clip frame where he winds up. The warning lasts exactly as long as this frame is held.")]
+    [SerializeField] int _swingTellFrame = 1;
+    [Tooltip("Attack clip frame where the sword comes through: the '>' burst starts here.")]
+    [SerializeField] int _swingFireFrame = 2;
+    [SerializeField] Color _swingTellColor = Color.white;
+    [Tooltip("Length of the aim line during the wind-up.")]
+    [SerializeField] float _swingAimLength = 4f;
 
-    HState _idle, _engaged, _chase, _hold;
+    [Header("'>' projectiles")]
+    [SerializeField] Projectile _arrowPrefab;
+    [SerializeField] int _arrowsPerSwing = 3;
+    [Tooltip("Seconds between the arrows of one burst. Keep it above the player's parry cooldown (0.5) so each one can be parried.")]
+    [SerializeField] float _arrowInterval = 0.55f;
+    [Tooltip("Arrows leave this many degrees off to the left / right (they alternate sides and curve in from that side).")]
+    [SerializeField] float _arrowSpread = 25f;
+    [Tooltip("Where the arrows come out, from his feet, facing right (the sword tip on the strike frame).")]
+    [SerializeField] Vector2 _muzzle = new Vector2(0.62f, 1f);
+    [SerializeField] Color _arrowTint = Color.white;
+
+    [Header("Cast (lightning-rod swipe)")]
+    [SerializeField] Projectile _castWavePrefab;
+    [Tooltip("Only casts when you're at least this far away.")]
+    [SerializeField] float _castMinRange = 2.5f;
+    [Tooltip("Seconds between casts.")]
+    [SerializeField] float _castCooldown = 7f;
+    [Tooltip("Seconds into the fight before the first cast.")]
+    [SerializeField] float _firstCastDelay = 3f;
+    [Tooltip("Cast clip frame where he holds the sword up like a lightning rod. The warning lasts as long as this frame is held.")]
+    [SerializeField] int _castTellFrame = 1;
+    [Tooltip("Cast clip frame where the sword slams down and the wave is thrown.")]
+    [SerializeField] int _castFireFrame = 2;
+    [Tooltip("Red = Shift-parry or dodge only.")]
+    [SerializeField] Color _castColor = new Color(1f, 0.2f, 0.15f);
+    [Tooltip("Where the wave starts, from his feet, facing right.")]
+    [SerializeField] Vector2 _castMuzzle = new Vector2(0.6f, 0.9f);
+    [Tooltip("Width of the slash mark shown during the warning. Match it to the wave's height.")]
+    [SerializeField] float _castMarkWidth = 1.9f;
+    [Tooltip("Sparks from the sword tip while charging.")]
+    [SerializeField] Vector2 _rodTip = new Vector2(0.21f, 1.7f);
+    [SerializeField] float _sparkEvery = 0.12f;
+    [Tooltip("The aim stops following you this many seconds before the wave is thrown, so a late sidestep works.")]
+    [SerializeField] float _castAimLock = 0.3f;
+
+    [Header("Jump slam (chains up to Max Slams)")]
+    [SerializeField] Projectile _slamWavePrefab;
+    [Tooltip("Starts a jump slam when you're within this distance.")]
+    [SerializeField] float _slamRange = 7f;
+    [SerializeField] float _slamCooldown = 4f;
+    [Tooltip("Jumps in one chain if you keep dodging. A parry or a hit turns it into the combo instead.")]
+    [SerializeField] int _maxSlams = 3;
+    [Tooltip("After a slam hits or is parried, he waits this long (from the hit) before starting the combo.")]
+    [SerializeField] float _comboBreath = 0.35f;
+    [Tooltip("Longest single jump.")]
+    [SerializeField] float _leapMaxDistance = 3f;
+    [Tooltip("How fast the landing spot follows you while he's in the air. 0 = he lands where you stood when he took off.")]
+    [SerializeField] float _slamTracking = 0f;
+    [Tooltip("The landing spot stops following you this many seconds before he lands (only matters if Slam Tracking is above 0).")]
+    [SerializeField] float _slamLock = 0.2f;
+    [Tooltip("Where he lands relative to where you stood (x = how far in front of you, y = how far below you). He lands beside you, never on you; the drawn slash reaches you.")]
+    [SerializeField] Vector2 _slamLandOffset = new Vector2(0.8f, 0.32f);
+    [SerializeField] int _slamTellFrame = 1;
+    [Tooltip("He leaves the ground on this frame and lands on Slam Frame.")]
+    [SerializeField] int _leapStartFrame = 2;
+    [SerializeField] int _slamFrame = 7;
+    [Tooltip("Frame where he decides: next jump, combo, or recover. The frame before it is the landing pause between slams.")]
+    [SerializeField] int _landFrame = 9;
+    [Tooltip("Chained jumps restart the clip from this frame (2 = straight into the lift-off, no crouch).")]
+    [SerializeField] int _chainFromFrame = 2;
+    [SerializeField] Color _slamColor = Color.white;
+    [Tooltip("He flashes white this long before the slam and before each combo strike lands: that flash = parry now.")]
+    [SerializeField] float _preHitFlash = 0.12f;
+    [Tooltip("Where the travelling slash starts, from his feet, facing right. It runs along the ground the way he faces.")]
+    [SerializeField] Vector2 _slamWaveOffset = new Vector2(0.6f, 0.3f);
+    [SerializeField] Color _slamWaveTint = Color.white;
+    [Tooltip("Only the last slam of a chain sends the travelling slash (off = every slam does).")]
+    [SerializeField] bool _slamWaveOnLastOnly = true;
+
+    [Header("Combo (after you parry or get hit by a slam)")]
+    [Tooltip("Frames where he steps in and flashes before a strike.")]
+    [SerializeField] int[] _comboTellFrames = { 2, 4, 13 };
+    [Tooltip("Strike frames (their hitboxes are in the list below).")]
+    [SerializeField] int[] _comboStrikeFrames = { 3, 5, 14 };
+    [SerializeField] float _comboStepSpeed = 7f;
+    [Tooltip("He never stands closer than this beside you (centre to centre), so his body never overlaps you.")]
+    [SerializeField] float _minBodyGap = 0.8f;
+    [Tooltip("Height of your chest above your feet. He lines up so the middle of each slash is at your chest.")]
+    [SerializeField] float _playerChest = 0.32f;
+    [Tooltip("Small step forward on each strike frame, only while you're farther than that strike's stand distance (so he never walks into you).")]
+    [SerializeField] float _comboLunge = 3f;
+    [SerializeField] Color _comboTellColor = Color.white;
+    [Tooltip("Child sprite that shows the slash drawing on strike frames.")]
+    [SerializeField] SpriteRenderer _slashFx;
+    [Tooltip("Slash drawing per strike (same order as Strike Frames). Empty = the frame already has it drawn.")]
+    [SerializeField] Sprite[] _slashFxSprites = new Sprite[3];
+    [SerializeField] float _slashFxTime = 0.18f;
+    [Tooltip("Slash drawings are pushed this far out in front of him (like the player's slash).")]
+    [SerializeField] float _slashFxOffset = 0.9f;
+    [Tooltip("Size of the slash drawings (1 = as drawn). The hitboxes in the list are already sized for this.")]
+    [SerializeField] float _slashFxScale = 1.4f;
+
+    [Header("Hitboxes (live only on their frame)")]
+    [SerializeField] List<BossHitbox> _hitboxes = new List<BossHitbox> {
+        new BossHitbox { clip = "Attack", frame = 2, center = new Vector2(0.62f, 0.92f), size = new Vector2(0.45f, 0.45f), damage = 15f },
+        new BossHitbox { clip = "JumpAttack", frame = 7, center = new Vector2(0.57f, 0.64f), size = new Vector2(0.55f, 1.45f), damage = 25f },
+        new BossHitbox { clip = "JumpAttack", frame = 7, center = new Vector2(0.15f, 1.51f), size = new Vector2(0.5f, 0.4f), damage = 25f },
+        new BossHitbox { clip = "Combo", frame = 3, center = new Vector2(1.74f, 0.92f), size = new Vector2(0.56f, 1.82f), damage = 15f },
+        new BossHitbox { clip = "Combo", frame = 3, center = new Vector2(0.94f, 1.67f), size = new Vector2(1.05f, 0.49f), damage = 15f },
+        new BossHitbox { clip = "Combo", frame = 5, center = new Vector2(1.36f, 0.85f), size = new Vector2(0.49f, 1.54f), damage = 15f },
+        new BossHitbox { clip = "Combo", frame = 5, center = new Vector2(0.76f, 1.48f), size = new Vector2(0.7f, 0.28f), damage = 15f },
+        new BossHitbox { clip = "Combo", frame = 14, center = new Vector2(0.57f, 0.64f), size = new Vector2(0.55f, 1.45f), damage = 25f },
+        new BossHitbox { clip = "Combo", frame = 14, center = new Vector2(0.15f, 1.51f), size = new Vector2(0.5f, 0.4f), damage = 25f },
+    };
+    [Tooltip("Hits count as coming from his side at your height (+ this), so guarding toward his side parries them. If you are completely inside the hitbox, a parry in any direction works.")]
+    [SerializeField] float _hitOriginHeight = 0f;
+    [Tooltip("The player's layer(s) the hitboxes look for.")]
+    [SerializeField] LayerMask _playerMask = ~0;
+
+    public override AttackKind Kind => AttackKind.Heavy;
+    public bool IsEngaged => Fsm != null && Fsm.IsIn(_engaged);
+
+    HState _idle, _engaged, _chase, _roam, _retreat, _recover, _turn, _swing, _cast, _slam, _combo, _comboWait;
+    readonly List<BossHitbox> _live = new List<BossHitbox>();
+    readonly HashSet<BossHitbox> _alreadyHit = new HashSet<BossHitbox>();
+    static readonly Collider2D[] _hits = new Collider2D[8];
+    Vector2 _aim = Vector2.right;
+    int _arrowsLeft;
+    float _nextArrow;
+    float _cooldownLeft;
+    float _castCooldownLeft;
+    float _nextSpark;
+    bool _charging;
+    float _chargeLeft;
+    float _waitingForTurn;
+    HState _lastAttack, _pendingPick, _afterRecover;
+    float _recoverFor;
+    float _sinceAttack = 99f;
+    float _nextStrafeFlip;
+    float _strafeSide = 1f;
+    float _slamCooldownLeft;
+    int _slamCount;
+    bool _toCombo;
+    float _toComboAt;
+    float _flashAt = -1f;
+    float _offscreenFor;
+    bool _leaping;
+    Vector2 _leapFrom, _landTarget;
+    float _leapT, _leapDur;
+    float _fxTimer;
+    float _slamSide = 1f;
+    Collider2D _myCol;
+
+    bool FacingLeft => _body != null && _body.flipX;
 
     protected override void Awake() {
         base.Awake();
         if (_anim == null) _anim = GetComponentInChildren<BossSpriteAnimator>();
+        if (_anim != null) _anim.FrameEntered += OnFrame;
+        _myCol = GetComponent<Collider2D>();
+        if (_slashFx != null) _slashFx.enabled = false;
 
         Fsm = new HStateMachine();
         _idle = new HState("Idle") {
@@ -28,31 +216,500 @@ public class EnemyBoss : EnemyBase {
             Tick = () => { if (ToPlayer.magnitude <= _aggroRange) Fsm.Go(_engaged); }
         };
         _engaged = new HState("Engaged") {
-            Tick = () => Face(ToPlayer)
+            Enter = () => _castCooldownLeft = Mathf.Max(_castCooldownLeft, _firstCastDelay),
+            Tick = () => {
+                _cooldownLeft -= Time.deltaTime;
+                _castCooldownLeft -= Time.deltaTime;
+                _slamCooldownLeft -= Time.deltaTime;
+                if (!Fsm.IsIn(_turn)) Face(ToPlayer);
+            }
         };
         _chase = new HState("Chase", _engaged) {
-            Enter = () => Anim("Run"),
             Tick = () => {
-                if (ToPlayer.magnitude <= _holdDistance) { Fsm.Go(_hold); return; }
+                _sinceAttack += Time.deltaTime;
+                if (TryAttack()) return;
+                if (ToPlayer.magnitude <= _roamBand.y - 0.3f && OnScreen(_comeBackMargin)) { Fsm.Go(_roam); return; }
+                Anim("Run");
                 Move(PathDirection(_player.position, true) * _moveSpeed + Separation() * 0.3f);
             }
         };
-        _hold = new HState("Hold", _engaged) {
+        _roam = new HState("Roam", _engaged) {
+            Enter = () => _nextStrafeFlip = Random.Range(_strafeFlipTime.x, _strafeFlipTime.y),
+            Tick = () => {
+                _sinceAttack += Time.deltaTime;
+                if (TryAttack()) return;
+                Vector2 to = ToPlayer;
+                float d = to.magnitude;
+                if (d > _roamBand.y || TooLongOffscreen()) { Fsm.Go(_chase); return; }
+                _nextStrafeFlip -= Time.deltaTime;
+                if (_nextStrafeFlip <= 0f) {
+                    _strafeSide = -_strafeSide;
+                    _nextStrafeFlip = Random.Range(_strafeFlipTime.x, _strafeFlipTime.y);
+                }
+                Vector2 dir = d > 0.001f ? to / d : Vector2.right;
+                Vector2 v = Vector2.Perpendicular(dir) * _strafeSide * _roamSpeed;
+                if (d < _roamBand.x) v -= dir * _roamSpeed;
+                if (!HasClearPath(Pos + v.normalized, false, out _, 1f)) { _strafeSide = -_strafeSide; v = -v; }
+                Move(v + Separation() + MakeWay());
+                Anim(v.sqrMagnitude > 0.01f ? "Run" : "Idle");
+            }
+        };
+        _recover = new HState("Recover", _engaged) {
             Enter = () => { Move(Vector2.zero); Anim("Idle"); },
             Tick = () => {
                 Move(Vector2.zero);
-                if (ToPlayer.magnitude > _holdDistance + _holdSlack) Fsm.Go(_chase);
+                if (_recover.Time >= _recoverFor) Fsm.Go(_afterRecover ?? _roam);
+            }
+        };
+        _retreat = new HState("Retreat", _engaged) {
+            Tick = () => {
+                _sinceAttack += Time.deltaTime;
+                Vector2 to = ToPlayer;
+                Vector2 away = to.sqrMagnitude > 0.001f ? -to.normalized : Vector2.left;
+                if (TooLongOffscreen()) { Fsm.Go(_chase); return; }
+                if (to.magnitude >= _retreatDistance || _retreat.Time >= _retreatMaxTime) { Fsm.Go(_roam); return; }
+                Move(away * _retreatSpeed + Separation());
+                Face(away);
+                Anim("Run");
+            }
+        };
+        _turn = new HState("Turn", _engaged) {
+            Exit = () => { _sinceAttack = 0f; EndTurn(); ClearHitboxes(); _arrowsLeft = 0; _charging = false; StopLeap(); }
+        };
+        _slam = new HState("JumpSlam", _turn) {
+            Enter = () => {
+                _slamCount = 0;
+                _toCombo = false;
+                StartJump(0);
+            },
+            Tick = () => {
+                if (_flashAt > 0f && Time.time >= _flashAt) {
+                    _flashAt = -1f;
+                    if (Flash != null) Flash.Pulse(1f, _preHitFlash, _slamColor);
+                }
+                if (_leaping) TickLeap();
+                else Move(Vector2.zero);
+                TickHitboxes();
+                if (_anim.Done) {
+                    _slamCooldownLeft = _slamCooldown;
+                    Recover(_slamRecover, _retreat);
+                }
+            }
+        };
+        _comboWait = new HState("ComboBreath", _turn) {
+            Enter = () => { Move(Vector2.zero); Anim("Idle"); },
+            Tick = () => {
+                Move(Vector2.zero);
+                if (Time.time >= _toComboAt) Fsm.Go(_combo);
+            }
+        };
+        _combo = new HState("Combo", _turn) {
+            Enter = () => {
+                Face(ToPlayer);
+                SetIgnorePlayer(true);
+                PlayFrames("Combo");
+            },
+            Tick = () => {
+                if (_flashAt > 0f && Time.time >= _flashAt) {
+                    _flashAt = -1f;
+                    if (Flash != null) Flash.Pulse(1f, _preHitFlash, _comboTellColor);
+                }
+                TickHitboxes();
+                int strikeNow = System.Array.IndexOf(_comboStrikeFrames, _anim.Frame);
+                if (strikeNow >= 0) {
+                    bool roomToLunge = Mathf.Abs(ToPlayer.x) > StandFor(strikeNow).x + 0.05f;
+                    Move(roomToLunge ? (FacingLeft ? Vector2.left : Vector2.right) * _comboLunge : Vector2.zero);
+                }
+                else if (_player != null) {
+                    Face(ToPlayer);
+                    Vector2 stand = StandFor(NextComboStrike(_anim.Frame));
+                    float side = FacingLeft ? -1f : 1f;
+                    Vector2 to = (Vector2)_player.position - new Vector2(side * stand.x, stand.y) - Pos;
+                    float step = Mathf.Min(_comboStepSpeed, to.magnitude / Mathf.Max(Time.deltaTime, 0.001f));
+                    Move(to.magnitude > 0.05f ? to.normalized * step : Vector2.zero);
+                }
+                else Move(Vector2.zero);
+                if (_anim.Done) {
+                    _slamCooldownLeft = _slamCooldown;
+                    _cooldownLeft = 0f;
+                    _castCooldownLeft = Mathf.Max(_castCooldownLeft, _castLockAfterCombo);
+                    Recover(_comboRecover, _retreat);
+                }
+            }
+        };
+        _cast = new HState("Cast", _turn) {
+            Enter = () => {
+                Move(Vector2.zero);
+                _aim = AimAtPlayer(_castMuzzle);
+                Face(_aim);
+                PlayFrames("Cast");
+            },
+            Tick = () => {
+                Move(Vector2.zero);
+                TickHitboxes();
+                if (_charging) {
+                    _chargeLeft -= Time.deltaTime;
+                    if (_chargeLeft > _castAimLock) _aim = AimAtPlayer(_castMuzzle);
+                    _nextSpark -= Time.deltaTime;
+                    if (_nextSpark <= 0f) {
+                        _nextSpark = _sparkEvery;
+                        GameFeel.Spark(Local(_rodTip), Random.insideUnitCircle.normalized, _castColor, 0.7f, 4);
+                    }
+                }
+                if (_anim.Done) {
+                    _castCooldownLeft = _castCooldown;
+                    _cooldownLeft = Mathf.Max(_cooldownLeft, _swingCooldown * 0.5f);
+                    Recover(_castRecover, _roam);
+                }
+            }
+        };
+        _swing = new HState("Swing", _turn) {
+            Enter = () => {
+                Move(Vector2.zero);
+                _aim = AimAtPlayer(_muzzle);
+                Face(_aim);
+                _arrowsLeft = 0;
+                PlayFrames("Attack");
+            },
+            Tick = () => {
+                Move(Vector2.zero);
+                TickArrows();
+                TickHitboxes();
+                if (_anim.Done && _arrowsLeft <= 0) {
+                    _cooldownLeft = _swingCooldown;
+                    Recover(_swingRecover, _roam);
+                }
             }
         };
         Fsm.Go(_idle);
     }
 
+    protected override void OnDisable() {
+        base.OnDisable();
+        if (_anim != null) _anim.FrameEntered -= OnFrame;
+    }
+
     protected override void Tick() {
-        Fsm.Tick(Time.deltaTime);
+        UpdateSlashFx();
+        if (Fsm != null) Fsm.Tick(Time.deltaTime);
+    }
+
+    void OnFrame(string clip, int frame) {
+        ClearHitboxes();
+        foreach (var h in _hitboxes)
+            if (h.clip == clip && h.frame == frame) _live.Add(h);
+        TickHitboxes();
+
+        if (clip == "Attack" && Fsm.IsIn(_swing)) {
+            if (frame == _swingTellFrame) SwingTell();
+            if (frame == _swingFireFrame) { _arrowsLeft = _arrowsPerSwing; _nextArrow = 0f; TickArrows(); }
+        }
+        if (clip == "JumpAttack" && Fsm.IsIn(_slam)) {
+            if (frame == _slamTellFrame) SlamTell(_slamTellFrame);
+            if (frame == _leapStartFrame) StartLeap();
+            if (frame == _slamFrame) SlamImpact();
+            if (frame == _landFrame) {
+                if (_toCombo) Fsm.Go(_comboWait);
+                else if (++_slamCount < _maxSlams && ToPlayer.magnitude <= _slamRange) {
+                    SlamTell(_chainFromFrame);
+                    StartJump(_chainFromFrame);
+                }
+            }
+        }
+        if (clip == "Combo" && Fsm.IsIn(_combo)) {
+            if (frame == 0 && Flash != null) Flash.Blink(_comboTellColor, 1, 0.15f, 1f);
+            if (System.Array.IndexOf(_comboTellFrames, frame) >= 0) _flashAt = Time.time + Mathf.Max(0f, FrameTime("Combo", frame) - _preHitFlash);
+            int strike = System.Array.IndexOf(_comboStrikeFrames, frame);
+            if (strike >= 0) {
+                ShowSlashFx(strike);
+            }
+        }
+        if (clip == "Cast" && Fsm.IsIn(_cast)) {
+            if (frame == _castTellFrame) CastTell();
+            if (frame == _castFireFrame) { _charging = false; FireCast(); }
+        }
+    }
+
+    bool OnScreen(float margin) {
+        Camera cam = Camera.main;
+        if (cam == null) return true;
+        Vector3 v = cam.WorldToViewportPoint(Pos + Vector2.up * 0.6f);
+        return v.x > margin && v.x < 1f - margin && v.y > margin && v.y < 1f - margin;
+    }
+
+    bool TooLongOffscreen() {
+        _offscreenFor = OnScreen(0f) ? 0f : _offscreenFor + Time.deltaTime;
+        return _offscreenFor >= _offscreenComeBack;
+    }
+
+    bool TryAttack() {
+        if (_sinceAttack < _minRoamTime) return false;
+        float d = ToPlayer.magnitude;
+        bool castOk = _castCooldownLeft <= 0f && d >= _castMinRange && _castWavePrefab != null;
+        bool slamOk = _slamCooldownLeft <= 0f && d <= _slamRange;
+        bool swingOk = _cooldownLeft <= 0f && d >= _swingMinRange && _arrowPrefab != null;
+        if ((_pendingPick == _cast && !castOk) || (_pendingPick == _slam && !slamOk) || (_pendingPick == _swing && !swingOk)) _pendingPick = null;
+        if (_pendingPick == null) {
+            float wc = castOk ? _castWeight * (_lastAttack == _cast ? _repeatPenalty : 1f) : 0f;
+            float wj = slamOk ? _slamWeight * (_lastAttack == _slam ? _repeatPenalty : 1f) : 0f;
+            float ws = swingOk ? _swingWeight * (_lastAttack == _swing ? _repeatPenalty : 1f) : 0f;
+            float roll = Random.value * (wc + wj + ws);
+            if (wc + wj + ws <= 0f) _pendingPick = null;
+            else if (roll < wc) _pendingPick = _cast;
+            else if (roll < wc + wj) _pendingPick = _slam;
+            else _pendingPick = _swing;
+        }
+        HState pick = _pendingPick;
+
+        if (pick == null) {
+            _waitingForTurn = 0f;
+            if (CombatDirector.IsAttacking(this)) EndTurn();
+            return false;
+        }
+        if (AskForTurn()) {
+            _waitingForTurn = 0f;
+            _lastAttack = pick;
+            _pendingPick = null;
+            Fsm.Go(pick);
+            return true;
+        }
+        _waitingForTurn += Time.deltaTime;
+        if (_waitingForTurn > _maxPlantedWait) return false;
+        Move(Vector2.zero);
+        Anim("Idle");
+        return true;
+    }
+
+    Vector2 StandFor(int strike) {
+        BossHitbox main = null;
+        if (strike >= 0 && strike < _comboStrikeFrames.Length)
+            foreach (var h in _hitboxes)
+                if (h.clip == "Combo" && h.frame == _comboStrikeFrames[strike] && (main == null || h.size.x * h.size.y > main.size.x * main.size.y)) main = h;
+        if (main == null) return new Vector2(_minBodyGap, _playerChest);
+        return new Vector2(Mathf.Max(main.center.x, _minBodyGap), main.center.y - _playerChest);
+    }
+
+    void Recover(float seconds, HState next) {
+        _recoverFor = seconds;
+        _afterRecover = next;
+        Fsm.Go(_recover);
+    }
+
+    int NextComboStrike(int frame) {
+        for (int i = 0; i < _comboStrikeFrames.Length; i++) if (_comboStrikeFrames[i] > frame) return i;
+        return _comboStrikeFrames.Length - 1;
+    }
+
+    void StartJump(int fromFrame) {
+        Face(ToPlayer);
+        if (_anim != null) _anim.PlayFrames("JumpAttack", true, fromFrame);
+    }
+
+    void SlamTell(int fromFrame) {
+        Face(ToPlayer);
+        float untilSlam = _anim.FrameSeconds("JumpAttack", fromFrame, _slamFrame - 1);
+        _flashAt = Time.time + Mathf.Max(0f, untilSlam - _preHitFlash);
+    }
+
+    Vector2 DesiredLanding() {
+        if (_player == null) return Pos;
+        Vector2 target = _player.position;
+        Vector2 land = target - new Vector2(_slamSide * _slamLandOffset.x, _slamLandOffset.y);
+        Vector2 jump = land - _leapFrom;
+        if (jump.magnitude > _leapMaxDistance) land = _leapFrom + jump.normalized * _leapMaxDistance;
+        return land;
+    }
+
+    void StartLeap() {
+        _leapFrom = Pos;
+        _leapT = 0f;
+        _leapDur = Mathf.Max(0.05f, _anim.FrameSeconds("JumpAttack", _leapStartFrame, _slamFrame - 1));
+        _slamSide = _player != null && _player.position.x < Pos.x ? -1f : 1f;
+        if (_body != null) _body.flipX = _slamSide < 0f;
+        _landTarget = DesiredLanding();
+        _leaping = true;
+        SetIgnorePlayer(true);
+    }
+
+    void TickLeap() {
+        _leapT += Time.deltaTime;
+        if (_leapDur - _leapT > _slamLock) _landTarget = Vector2.MoveTowards(_landTarget, DesiredLanding(), _slamTracking * Time.deltaTime);
+        Vector2 jump = _landTarget - _leapFrom;
+        if (jump.magnitude > _leapMaxDistance) _landTarget = _leapFrom + jump.normalized * _leapMaxDistance;
+        float left = Mathf.Max(_leapDur - _leapT, Time.deltaTime);
+        Move(Vector2.ClampMagnitude((_landTarget - Pos) / left, 30f));
+    }
+
+    void StopLeap() {
+        _leaping = false;
+        SetIgnorePlayer(false);
+    }
+
+    void SetIgnorePlayer(bool ignore) {
+        if (_myCol == null || _pc == null) return;
+        foreach (var c in _pc.GetComponentsInChildren<Collider2D>()) Physics2D.IgnoreCollision(_myCol, c, ignore);
+    }
+
+    void SlamImpact() {
+        StopLeap();
+        Move(Vector2.zero);
+        Vector2 from = Local(_slamWaveOffset);
+        GameFeel.Shake(0.08f, 0.15f);
+        if (_slamWavePrefab == null) return;
+        if (_slamWaveOnLastOnly && _slamCount < _maxSlams - 1) return;
+        Vector2 dir = new Vector2(_slamSide, 0f);
+        Projectile p = Instantiate(_slamWavePrefab, from, Quaternion.identity);
+        var sr = p.GetComponent<SpriteRenderer>();
+        if (sr != null) sr.color = _slamWaveTint;
+        if (dir.x < 0f) {
+            Vector3 sc = p.transform.localScale;
+            sc.y = -Mathf.Abs(sc.y);
+            p.transform.localScale = sc;
+        }
+        p.Init(dir);
+    }
+
+
+    void ShowSlashFx(int strike) {
+        if (_slashFx == null || _slashFxSprites == null || strike >= _slashFxSprites.Length || _slashFxSprites[strike] == null) return;
+        _slashFx.sprite = _slashFxSprites[strike];
+        _slashFx.flipX = FacingLeft;
+        _slashFx.transform.localPosition = new Vector3(FacingLeft ? -_slashFxOffset : _slashFxOffset, 0f, 0f);
+        _slashFx.transform.localScale = new Vector3(_slashFxScale, _slashFxScale, 1f);
+        _slashFx.enabled = true;
+        _fxTimer = _slashFxTime;
+        UpdateSlashFx();
+    }
+
+    void UpdateSlashFx() {
+        if (_slashFx == null || !_slashFx.enabled) return;
+        _fxTimer -= Time.deltaTime;
+        if (_fxTimer <= 0f) { _slashFx.enabled = false; return; }
+        Color c = _slashFx.color;
+        c.a = Mathf.Clamp01(_fxTimer / _slashFxTime);
+        _slashFx.color = c;
+    }
+
+    void OnStrikeResult(BossHitbox h, HitResult r) {
+        if (h.clip == "JumpAttack" && Fsm.IsIn(_slam) && (r == HitResult.Full || r == HitResult.Imperfect || r == HitResult.Perfect))
+            { _toCombo = true; _toComboAt = Time.time + _comboBreath; }
+    }
+
+    void CastTell() {
+        _aim = AimAtPlayer(_castMuzzle);
+        Face(_aim);
+        float tell = FrameTime("Cast", _castTellFrame);
+        _charging = true;
+        _chargeLeft = tell;
+        _nextSpark = 0f;
+        if (Flash != null) Flash.Blink(_castColor, 4, tell / 4f, 0.9f);
+        if (Tele != null) {
+            Tele.Swipe(tell, _castColor, () => _aim, _castMuzzle.x + 0.4f, _castMarkWidth, 2.5f);
+        }
+    }
+
+    void FireCast() {
+        Vector2 from = Local(_castMuzzle);
+        Projectile p = Instantiate(_castWavePrefab, from, Quaternion.identity);
+        var sr = p.GetComponent<SpriteRenderer>();
+        if (sr != null) sr.color = _castColor;
+        if (_aim.x < 0f) {
+            Vector3 sc = p.transform.localScale;
+            sc.y = -Mathf.Abs(sc.y);
+            p.transform.localScale = sc;
+        }
+        p.Init(_aim);
+        GameFeel.Spark(from, _aim, _castColor, 1.2f, 12);
+        GameFeel.Shake(0.06f, 0.15f);
+    }
+
+    void SwingTell() {
+        _aim = AimAtPlayer(_muzzle);
+        Face(_aim);
+        float tell = FrameTime("Attack", _swingTellFrame);
+        if (Flash != null) Flash.Blink(_swingTellColor, 2, tell / 2f, 0.8f);
+        if (Tele != null) {
+            Tele.Aim(tell, _swingTellColor, _swingAimLength, () => _aim, 1.5f);
+        }
+    }
+
+    void TickArrows() {
+        if (_arrowsLeft <= 0) return;
+        _nextArrow -= Time.deltaTime;
+        while (_arrowsLeft > 0 && _nextArrow <= 0f) {
+            int i = _arrowsPerSwing - _arrowsLeft;
+            float mid = (_arrowsPerSwing - 1) * 0.5f;
+            int side = i % 2 == 0 ? 1 : -1;
+            FireArrow(Quaternion.Euler(0f, 0f, side * _arrowSpread) * _aim, side);
+            _arrowsLeft--;
+            _nextArrow += _arrowInterval;
+        }
+    }
+
+    void FireArrow(Vector2 dir, int side) {
+        if (_arrowPrefab == null) return;
+        Projectile p = Instantiate(_arrowPrefab, Local(_muzzle), Quaternion.identity);
+        var sr = p.GetComponent<SpriteRenderer>();
+        if (sr != null) sr.color = _arrowTint;
+        p.Init(dir, side);
+    }
+
+    void TickHitboxes() {
+        if (_live.Count == 0 || _pc == null) return;
+        for (int k = 0; k < _live.Count; k++) {
+            var h = _live[k];
+            if (_alreadyHit.Contains(h)) continue;
+            Vector2 c = Local(h.center);
+            var filter = new ContactFilter2D { useTriggers = true };
+            filter.SetLayerMask(_playerMask);
+            int n = Physics2D.OverlapBox(c, h.size, 0f, filter, _hits);
+            for (int i = 0; i < n; i++) {
+                if (_hits[i].GetComponentInParent<PlayerController>() == null) continue;
+                _alreadyHit.Add(h);
+                foreach (var other in _live) _alreadyHit.Add(other);
+                Vector2 origin = InsideBox(_hits[i].bounds, c, h.size)
+                    ? (Vector2)_pc.transform.position
+                    : new Vector2(Pos.x, _pc.transform.position.y + _hitOriginHeight);
+                HitResult r = StrikePlayer(origin, h.damage, h.shiftOnly);
+                OnStrikeResult(h, r);
+                return;
+            }
+        }
+    }
+
+    static bool InsideBox(Bounds b, Vector2 center, Vector2 size) {
+        Vector2 half = size * 0.5f;
+        return b.min.x >= center.x - half.x && b.max.x <= center.x + half.x && b.min.y >= center.y - half.y && b.max.y <= center.y + half.y;
+    }
+
+    void ClearHitboxes() {
+        _live.Clear();
+        _alreadyHit.Clear();
+    }
+
+    Vector2 Local(Vector2 p) {
+        if (FacingLeft) p.x = -p.x;
+        return Pos + p;
+    }
+
+    Vector2 AimAtPlayer(Vector2 muzzle) {
+        if (_player == null) return FacingLeft ? Vector2.left : Vector2.right;
+        Vector2 d = (Vector2)_player.position + Vector2.up * 0.4f - Local(muzzle);
+        return d.sqrMagnitude > 0.0001f ? d.normalized : Vector2.right;
+    }
+
+    float FrameTime(string clip, int frame) {
+        var c = _anim != null ? _anim.Get(clip) : null;
+        if (c == null || c.frameMs == null || frame >= c.frameMs.Length) return 0.3f;
+        return c.frameMs[frame] / 1000f;
     }
 
     void Anim(string state) {
         if (_anim != null) _anim.PlayState(state);
+    }
+
+    void PlayFrames(string clip) {
+        if (_anim != null) _anim.PlayFrames(clip, true);
     }
 
     void Face(Vector2 dir) {
@@ -63,7 +720,33 @@ public class EnemyBoss : EnemyBase {
 
     protected override void OnInterrupted() {
         Move(Vector2.zero);
+        ClearHitboxes();
+        _arrowsLeft = 0;
+        _charging = false;
+        StopLeap();
+        if (_slashFx != null) _slashFx.enabled = false;
+        _slamCooldownLeft = Mathf.Max(_slamCooldownLeft, _slamCooldown);
         Anim("Idle");
-        if (Fsm != null && Fsm.IsIn(_engaged)) Fsm.Go(_hold);
+        if (Fsm != null && Fsm.IsIn(_engaged)) {
+            _cooldownLeft = _swingCooldown;
+            Fsm.Go(_roam);
+        }
+    }
+
+    void OnDrawGizmosSelected() {
+        if (_hitboxes == null) return;
+        string clip = _anim != null ? _anim.Current : null;
+        int frame = _anim != null ? _anim.Frame : -1;
+        foreach (var h in _hitboxes) {
+            bool live = Application.isPlaying && _live.Contains(h);
+            bool onFrame = clip == h.clip && frame == h.frame;
+            Gizmos.color = live ? new Color(1f, 0.1f, 0.1f, 0.9f) : onFrame ? new Color(1f, 0.6f, 0.1f, 0.8f) : new Color(1f, 1f, 1f, 0.25f);
+            Gizmos.DrawWireCube(Local(h.center), h.size);
+        }
+        Gizmos.color = Color.cyan;
+        Gizmos.DrawWireSphere(Local(_muzzle), 0.06f);
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(Local(_castMuzzle), 0.08f);
+        Gizmos.DrawWireSphere(Local(_rodTip), 0.05f);
     }
 }

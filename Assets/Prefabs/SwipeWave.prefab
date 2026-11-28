@@ -176,7 +176,7 @@ SpriteRenderer:
   m_SortingOrder: 5
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: de10b7899275ae54182f4e1d66c32183, type: 3}
-  m_Color: {r: 0.8, g: 0.55, b: 1, a: 1}
+  m_Color: {r: 1, g: 0.2, b: 0.15, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -249,6 +249,14 @@ MonoBehaviour:
   _shiftOnly: 0
   _alignToDirection: 1
   _redirectDamageMultiplier: 2
+  _homing: 0
+  _turnRate: 200
+  _homingTime: 1.2
+  _homingStopDistance: 0.8
+  _homingAimHeight: 0.35
+  _homingSideOffset: 0
+  _homingSideRelease: 1.5
+  _staggerOnRedirectHit: 1.2
   _redirectSpeedMultiplier: 2.5
   _destroysEnemyBullets: 1
   _clashPadding: 0.05

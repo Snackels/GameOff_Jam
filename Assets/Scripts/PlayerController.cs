@@ -80,6 +80,11 @@ public class PlayerController : MonoBehaviour {
     [SerializeField] float _perfectShake = 0.05f;
     [SerializeField] float _sparkDistance = 0.35f;
     [SerializeField] Vector2 _chestOffset = new Vector2(0f, 0.35f);
+    [Tooltip("Ring blast on a successful parry (perfect = full size, imperfect = Imperfect Ring Scale of it).")]
+    [SerializeField] float _parryRingRadius = 1.3f;
+    [SerializeField] float _parryRingTime = 0.25f;
+    [SerializeField] float _parryRingWidth = 0.08f;
+    [SerializeField] float _imperfectRingScale = 0.7f;
 
     [Header("Player Config")]
     [SerializeField] float _inputBufferTime = .2f;
@@ -602,11 +607,13 @@ public class PlayerController : MonoBehaviour {
                 break;
             case HitResult.Imperfect:
                 GameFeel.Spark(contact, dir, _imperfectSparkColor, _imperfectSparkScale, _imperfectSparkCount);
+                GameFeel.Ring(contact, _imperfectSparkColor, _parryRingRadius * _imperfectRingScale, _parryRingTime, _parryRingWidth);
                 GameFeel.Shake(_innerShake, 0.15f);
                 _flash.Blink(_innerBlinkColor, _innerBlinks, _innerBlinkInterval);
                 break;
             case HitResult.Perfect:
                 GameFeel.Spark(contact, dir, _perfectSparkColor, _perfectSparkScale, _perfectSparkCount);
+                GameFeel.Ring(contact, _perfectSparkColor, _parryRingRadius, _parryRingTime, _parryRingWidth);
                 GameFeel.HitStop(_perfectHitStop);
                 GameFeel.Shake(_perfectShake, 0.12f);
                 _flash.Pulse(0.6f, 0.12f);

@@ -55,7 +55,7 @@ public class BossSpriteAnimator : MonoBehaviour {
         _now = state + " (Animator)";
     }
 
-    public void PlayFrames(string name, bool restart = false) {
+    public void PlayFrames(string name, bool restart = false, int startFrame = 0) {
         if (!restart && _clip != null && _clip.name == name) return;
         var c = Get(name);
         if (c == null || c.frames == null || c.frames.Length == 0) {
@@ -66,7 +66,15 @@ public class BossSpriteAnimator : MonoBehaviour {
         _clip = c;
         _state = null;
         _done = false;
-        ShowFrame(0);
+        ShowFrame(Mathf.Clamp(startFrame, 0, c.frames.Length - 1));
+    }
+
+    public float FrameSeconds(string name, int from, int to) {
+        var c = Get(name);
+        if (c == null) return 0f;
+        float s = 0f;
+        for (int i = Mathf.Max(0, from); i <= to && i < c.frames.Length; i++) s += FrameSec(c, i);
+        return s / Mathf.Max(0.01f, _speed);
     }
 
     public BossClip Get(string name) {
@@ -86,7 +94,7 @@ public class BossSpriteAnimator : MonoBehaviour {
     void Update() {
         if (_clip == null || _done) return;
         _t += Time.deltaTime * _speed;
-        while (!_done && _t >= FrameSec(_clip, _frame)) {
+        while (_clip != null && !_done && _t >= FrameSec(_clip, _frame)) {
             _t -= FrameSec(_clip, _frame);
             int next = _frame + 1;
             if (next >= _clip.frames.Length) {

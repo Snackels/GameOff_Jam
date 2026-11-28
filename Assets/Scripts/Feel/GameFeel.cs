@@ -15,6 +15,7 @@ public class GameFeel : MonoBehaviour {
     [SerializeField] RingBurst[] _rings;
 
     float _hitStopEnd;
+    float _slowEnd, _slowScale = 1f;
     float _impactEnd;
     float _shakeAmp, _shakeTime, _shakeDuration;
     Vector3 _lastShake;
@@ -41,6 +42,13 @@ public class GameFeel : MonoBehaviour {
         if (I == null || duration <= 0) return;
         I._hitStopEnd = Mathf.Max(I._hitStopEnd, Time.unscaledTime + duration);
         Time.timeScale = 0f;
+    }
+
+    public static void SlowMo(float scale, float duration) {
+        if (I == null || duration <= 0) return;
+        I._slowScale = scale;
+        I._slowEnd = Mathf.Max(I._slowEnd, Time.unscaledTime + duration);
+        if (Time.timeScale != 0f) Time.timeScale = scale;
     }
 
     public static void Shake(float amplitude, float duration) {
@@ -84,7 +92,14 @@ public class GameFeel : MonoBehaviour {
     }
 
     void Update() {
-        if (Time.timeScale == 0f && Time.unscaledTime >= _hitStopEnd) Time.timeScale = 1f;
+        bool slow = Time.unscaledTime < _slowEnd;
+        if (Time.timeScale == 0f) {
+            if (Time.unscaledTime >= _hitStopEnd) Time.timeScale = slow ? _slowScale : 1f;
+        }
+        else if (!slow && _slowEnd > 0f) {
+            _slowEnd = 0f;
+            Time.timeScale = 1f;
+        }
     }
 
     void LateUpdate() {

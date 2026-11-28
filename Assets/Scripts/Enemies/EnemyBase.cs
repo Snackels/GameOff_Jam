@@ -14,9 +14,21 @@ public abstract class EnemyBase : MonoBehaviour {
     [SerializeField] protected float _freezeDuration = 1.5f;
     [SerializeField] Color _frozenTint = new Color(0.55f, 0.9f, 1f);
 
+    [Header("Stagger")]
+    [Tooltip("After a Shift-parry freeze wears off, it stays staggered (can't act) this long.")]
+    [SerializeField] float _staggerAfterFreeze = 0.6f;
+    [Tooltip("How much the body shakes while staggered.")]
+    [SerializeField] float _staggerShake = 0.05f;
+
     [Header("Death")]
     [SerializeField] Color _deathSparkColor = new Color(1f, 0.9f, 0.7f);
     [SerializeField] int _deathSparks = 16;
+    [Tooltip("Skull puff (Resources/FX_Death_Particle) shown where it dies.")]
+    [SerializeField] Color _deathPuffColor = Color.white;
+    [SerializeField] float _deathPuffHeight = 0.4f;
+    [Tooltip("Short slow motion on a kill: time scale and how long (real seconds).")]
+    [SerializeField] float _deathSlowMoScale = 0.3f;
+    [SerializeField] float _deathSlowMoTime = 0.25f;
 
     [Header("Crowd: personal space")]
     [Tooltip("Other enemies closer than this get gently pushed apart, so they don't clump or stack.")]
@@ -49,6 +61,9 @@ public abstract class EnemyBase : MonoBehaviour {
     int _detourSide;
     Color _baseColor;
     float _frozenUntil;
+    float _staggerUntil;
+    bool _wasFrozen;
+    Vector3 _bodyBasePos;
     Vector2 _knock;
     Vector2 _move;
 
@@ -60,6 +75,7 @@ public abstract class EnemyBase : MonoBehaviour {
     static void ResetStatics() => All.Clear();
 
     public bool IsFrozen => Time.time < _frozenUntil;
+    public bool IsStaggered => Time.time < _staggerUntil;
     protected bool IsDead => _health.IsDead;
     protected Vector2 Pos => transform.position;
     protected Vector2 ToPlayer => _player != null ? (Vector2)_player.position - Pos : Vector2.zero;
@@ -76,6 +92,7 @@ public abstract class EnemyBase : MonoBehaviour {
         if (_body == null) _body = GetComponentInChildren<SpriteRenderer>();
         _flash = _body != null ? _body.GetComponent<SpriteFlash>() : null;
         if (_body != null) _baseColor = _body.color;
+        if (_body != null) _bodyBasePos = _body.transform.localPosition;
         _pc = FindFirstObjectByType<PlayerController>();
         if (_pc != null) _player = _pc.transform;
         _health.Damaged += OnDamaged;
@@ -87,10 +104,21 @@ public abstract class EnemyBase : MonoBehaviour {
         _knock = Vector2.MoveTowards(_knock, Vector2.zero, _knockbackDecay * Time.deltaTime);
         if (IsFrozen) {
             _move = Vector2.zero;
+            _wasFrozen = true;
             if (_body != null) _body.color = _frozenTint;
             return;
         }
         if (_body != null) _body.color = _baseColor;
+        if (_wasFrozen) {
+            _wasFrozen = false;
+            Stagger(_staggerAfterFreeze);
+        }
+        if (IsStaggered) {
+            _move = Vector2.zero;
+            if (_body != null) _body.transform.localPosition = _bodyBasePos + new Vector3(Mathf.Sin(Time.time * 70f) * _staggerShake, 0f, 0f);
+            return;
+        }
+        if (_body != null) _body.transform.localPosition = _bodyBasePos;
         Tick();
         if (Fsm != null) _currentState = Fsm.PathName;
     }
@@ -222,6 +250,15 @@ public abstract class EnemyBase : MonoBehaviour {
 
     protected void Move(Vector2 velocity) => _move = velocity;
 
+    public void Stagger(float duration) {
+        if (IsDead || duration <= 0f) return;
+        _staggerUntil = Mathf.Max(_staggerUntil, Time.time + duration);
+        if (Tele != null) Tele.Hide();
+        if (_flash != null) _flash.Pulse(0.8f, 0.12f);
+        OnInterrupted();
+        EndTurn();
+    }
+
     public void Freeze() {
         _frozenUntil = Time.time + _freezeDuration;
         if (Tele != null) Tele.Hide();
@@ -248,7 +285,9 @@ public abstract class EnemyBase : MonoBehaviour {
         EndTurn();
         GameFeel.Spark(transform.position, Vector2.up, _deathSparkColor, 1.3f, _deathSparks);
         GameFeel.Spark(transform.position, Vector2.down, _deathSparkColor, 1.3f, _deathSparks / 2);
-        GameFeel.Ring(transform.position, Color.white, 0.8f, 0.25f, 0.06f);
+        if (_flash != null) _flash.Pulse(1f, 0.1f);
+        DeathPuff.Spawn(transform.position + Vector3.up * _deathPuffHeight, _deathPuffColor);
+        GameFeel.SlowMo(_deathSlowMoScale, _deathSlowMoTime);
         GameFeel.HitStop(0.06f);
         GameFeel.Shake(0.1f, 0.2f);
         foreach (var c in GetComponentsInChildren<Collider2D>()) c.enabled = false;

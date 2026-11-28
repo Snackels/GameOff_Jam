@@ -18,11 +18,14 @@ public class EnemySwiper : EnemyBase {
     [Header("Warning")]
     [Tooltip("Width of the curved swipe mark shown during the wind-up (the wave is 1.6 wide).")]
     [SerializeField] float _swipeMarkWidth = 1.6f;
+    [Tooltip("White flash this long before the wave is thrown: that flash = act now.")]
+    [SerializeField] float _preHitFlash = 0.12f;
 
     public override AttackKind Kind => AttackKind.Heavy;
 
     HState _idle, _engaged, _reposition, _turn, _windupState;
     Vector3 _baseScale;
+    bool _preHitFlashed;
 
     protected override void Awake() {
         base.Awake();
@@ -56,9 +59,9 @@ public class EnemySwiper : EnemyBase {
         _windupState = new HState("Windup", _turn) {
             Enter = () => {
                 Move(Vector2.zero);
+                _preHitFlashed = false;
                 if (Flash != null) Flash.Blink(_windupColor, 3, _windup / 3f, 0.8f);
                 if (Tele != null) {
-                    Tele.Ring(_windup, _windupColor, 1.4f);
                     Tele.Swipe(_windup, _windupColor, () => ToPlayer, _muzzleDistance + 0.3f, _swipeMarkWidth, 2f);
                 }
             },
@@ -67,6 +70,10 @@ public class EnemySwiper : EnemyBase {
                 Move(Vector2.zero);
                 float k = Mathf.Clamp01(_windupState.Time / _windup);
                 if (_body != null) _body.transform.localScale = new Vector3(_baseScale.x * (1f + 0.3f * k), _baseScale.y * (1f - 0.15f * k), 1f);
+                if (!_preHitFlashed && _windupState.Time >= _windup - _preHitFlash) {
+                    _preHitFlashed = true;
+                    if (Flash != null) Flash.Pulse(1f, _preHitFlash);
+                }
                 if (_windupState.Time >= _windup) {
                     Fire(ToPlayer.normalized);
                     Fsm.Go(_reposition);

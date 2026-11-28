@@ -12,7 +12,25 @@ public class Projectile : MonoBehaviour {
     [Tooltip("Damage multiplier when you slash it back into an enemy.")]
     [SerializeField] float _redirectDamageMultiplier = 2f;
 
+    [Header("Homing")]
+    [Tooltip("Curves toward the player after being fired.")]
+    [SerializeField] bool _homing;
+    [Tooltip("How fast it can turn, in degrees per second. Lower = wider curves, easier to read.")]
+    [SerializeField] float _turnRate = 200f;
+    [Tooltip("Stops homing after this many seconds and flies straight.")]
+    [SerializeField] float _homingTime = 1.2f;
+    [Tooltip("Stops homing once this close to the player, so it can't circle back after a dodge.")]
+    [SerializeField] float _homingStopDistance = 0.8f;
+    [Tooltip("Aims at this point above the player's feet.")]
+    [SerializeField] float _homingAimHeight = 0.35f;
+    [Tooltip("Side approach: first curves toward a point this far to your left or right, then turns in, so it hits you from the side (0 = straight at you).")]
+    [SerializeField] float _homingSideOffset = 0f;
+    [Tooltip("Turns in toward you once it's this close.")]
+    [SerializeField] float _homingSideRelease = 1.5f;
+
     [Header("Slashed Back (redirected)")]
+    [Tooltip("When slashed back into an enemy, it staggers that enemy this long (0 = no stagger).")]
+    [SerializeField] float _staggerOnRedirectHit = 0f;
     [Tooltip("Speed multiplier once you slash it back. 2.5 = flies back 2.5x faster than it came (shell-kick feel).")]
     [SerializeField] float _redirectSpeedMultiplier = 2.5f;
     [Tooltip("Slashed-back bullets destroy any enemy bullet they touch and keep flying.")]
@@ -34,6 +52,8 @@ public class Projectile : MonoBehaviour {
     [Range(0, 1)][SerializeField] float _spentAlpha = 0.35f;
 
     Vector2 _dir;
+    Vector2 _fireDir;
+    int _homingSide;
     float _life;
     float _frozenTimer;
     bool _redirected;
@@ -45,8 +65,10 @@ public class Projectile : MonoBehaviour {
 
     public bool IsFrozen => _frozenTimer > 0;
 
-    public void Init(Vector2 dir) {
+    public void Init(Vector2 dir, int homingSide = 0) {
         _dir = dir.normalized;
+        _fireDir = _dir;
+        _homingSide = homingSide;
         if (_alignToDirection) transform.right = _dir;
     }
 
@@ -82,10 +104,32 @@ public class Projectile : MonoBehaviour {
             return;
         }
 
+        if (_homing && !_redirected && _life <= _homingTime) Home();
+
         float speed = _redirected ? _speed * _redirectSpeedMultiplier : _speed;
         transform.position += (Vector3)(_dir * speed * Time.deltaTime);
 
         if (_redirected && _destroysEnemyBullets) DestroyTouchingEnemyBullets();
+    }
+
+    void Home() {
+        if (_player == null) {
+            var pc = FindFirstObjectByType<PlayerController>();
+            if (pc == null) return;
+            _player = pc.transform;
+        }
+        Vector2 to = (Vector2)_player.position + Vector2.up * _homingAimHeight - (Vector2)transform.position;
+        if (to.magnitude <= _homingStopDistance) { _homing = false; return; }
+        if (_homingSide != 0 && _homingSideOffset > 0f && to.magnitude > _homingSideRelease) {
+            Vector2 beside = to + Vector2.Perpendicular(_fireDir) * (_homingSide * _homingSideOffset);
+            if (beside.magnitude > 0.3f) to = beside;
+            else _homingSide = 0;
+        }
+        else _homingSide = 0;
+        float angle = Vector2.SignedAngle(_dir, to);
+        float step = Mathf.Clamp(angle, -_turnRate * Time.deltaTime, _turnRate * Time.deltaTime);
+        _dir = ((Vector2)(Quaternion.Euler(0f, 0f, step) * _dir)).normalized;
+        if (_alignToDirection) transform.right = _dir;
     }
 
     void DestroyTouchingEnemyBullets() {
@@ -141,6 +185,7 @@ public class Projectile : MonoBehaviour {
             if (enemy == null) return;
             var hp = enemy.GetComponent<Health>();
             if (hp != null) hp.ApplyHit(HitResult.Full, _damage * _redirectDamageMultiplier);
+            if (_staggerOnRedirectHit > 0f) enemy.Stagger(_staggerOnRedirectHit);
             GameFeel.Spark(transform.position, _dir, Color.white, 1f, 8);
             Destroy(gameObject);
             return;

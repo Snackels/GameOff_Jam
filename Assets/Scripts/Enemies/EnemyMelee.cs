@@ -11,8 +11,6 @@ public class EnemyMelee : EnemyBase {
     [Tooltip("Gap before each strike. Length = number of strikes. First is after the wind-up.")]
     [SerializeField] float[] _strikeGaps = { 0.15f, 0.4f, 0.4f, 0.7f };
     [SerializeField] float _tellTime = 0.12f;
-    [Tooltip("Size of the very fast ring before each combo strike (1 = same as the wind-up ring).")]
-    [SerializeField] float _strikeRingSize = 0.7f;
     [SerializeField] float _strikeReach = 1.3f;
     [SerializeField] float _strikeArc = 70f;
     [SerializeField] float _strikeLunge = 2f;
@@ -121,7 +119,6 @@ public class EnemyMelee : EnemyBase {
             Enter = () => {
                 Move(Vector2.zero);
                 if (Flash != null) Flash.Blink(_windupColor, 3, _windup / 3f, 0.8f);
-                if (Tele != null) Tele.Ring(_windup, _windupColor);
             },
             Tick = () => { if (_telegraph.Time >= _windup) Fsm.Go(_attack); }
         };
@@ -148,7 +145,6 @@ public class EnemyMelee : EnemyBase {
                 _swingDir = to.sqrMagnitude > 0.0001f ? to.normalized : _swingDir;
                 if (Flash != null) Flash.Pulse(0.9f, _tellTime);
                 if (Tele != null) {
-                    Tele.Ring(_tellTime, Color.white, _strikeRingSize);
                     Tele.Aim(_tellTime, Color.white, _strikeReach, () => _swingDir, 1.5f);
                 }
             },
@@ -223,7 +219,6 @@ public class EnemyMelee : EnemyBase {
                 _swingDir = to.sqrMagnitude > 0.0001f ? to.normalized : _swingDir;
                 if (Flash != null) Flash.Blink(_windupColor, 1, _sneakTell, 0.9f);
                 if (Tele != null) {
-                    Tele.Ring(_sneakTell, _windupColor, 0.7f);
                     Tele.Aim(_sneakTell, _windupColor, _strikeReach, () => _swingDir, 1.5f);
                 }
             },
